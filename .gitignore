@@ -1,0 +1,6 @@
+proxy/proxy
+*.o
+a.out
+# never commit the MITM CA private key
+*.key
+__pycache__/
