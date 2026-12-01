@@ -53,7 +53,7 @@ TEMPLATE = _env.from_string("""
     <div style="margin-top:10px;">
       <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#5f6b7a;margin-bottom:4px;">Why this fits you</div>
       <div style="font-size:13px;">{{ blurb }}</div>
-      <div style="font-size:11px;color:#7b8794;margin-top:4px;">AI-generated</div>
+      <div style="font-size:11px;color:#7b8794;margin-top:4px;">{% if blurb.ai %}AI-generated{% else %}Summary from your degree sheet (no AI){% endif %}</div>
     </div>
     {% endif %}
 
