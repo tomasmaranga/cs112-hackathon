@@ -1,0 +1,200 @@
+{
+  "student": {
+    "name": "Demo Student",
+    "program": "BS Computer Science & Mathematics",
+    "institution": "Tufts University"
+  },
+  "taken_courses": [
+    "CS 11",
+    "CS 15",
+    "CS 40",
+    "CS 61",
+    "CS 105",
+    "CS 115",
+    "MATH 32",
+    "MATH 34",
+    "MATH 42",
+    "MATH 65",
+    "MATH 70"
+  ],
+  "requirements": [
+    {
+      "category": "CS core",
+      "needed": 5,
+      "courses": ["CS 15", "CS 40", "CS 105", "CS 160", "CS 170"]
+    },
+    {
+      "category": "CS math foundation",
+      "needed": 2,
+      "courses": ["CS 61", "MATH 61", "MATH 70", "MATH 72"]
+    },
+    {
+      "category": "CS elective",
+      "needed": 5,
+      "courses": [
+        "CS 20",
+        "CS 107",
+        "CS 111",
+        "CS 112",
+        "CS 114",
+        "CS 115",
+        "CS 116",
+        "CS 117",
+        "CS 118",
+        "CS 119",
+        "CS 120",
+        "CS 121",
+        "CS 126",
+        "CS 131",
+        "CS 135",
+        "CS 136",
+        "CS 137",
+        "CS 138",
+        "CS 140",
+        "CS 142",
+        "CS 150",
+        "CS 151",
+        "CS 152",
+        "CS 163",
+        "CS 165",
+        "CS 166",
+        "CS 167",
+        "CS 168",
+        "CS 171",
+        "CS 175",
+        "CS 181"
+      ],
+      "rule": {
+        "dept": "CS",
+        "min_number": 16,
+        "exclude": ["CS 40", "CS 61", "CS 80", "CS 105", "CS 160", "CS 170"]
+      }
+    },
+    {
+      "category": "Math core",
+      "needed": 5,
+      "courses": ["MATH 42", "MATH 70", "MATH 135", "MATH 145", "MATH 136", "MATH 146"]
+    },
+    {
+      "category": "Math elective",
+      "needed": 4,
+      "courses": [
+        "MATH 51",
+        "MATH 65",
+        "MATH 121",
+        "MATH 123",
+        "MATH 125",
+        "MATH 126",
+        "MATH 133",
+        "MATH 140",
+        "MATH 150",
+        "MATH 155",
+        "MATH 165",
+        "MATH 166",
+        "MATH 171",
+        "MATH 172",
+        "MATH 181"
+      ],
+      "rule": {
+        "dept": "MATH",
+        "min_number": 50,
+        "exclude": ["MATH 61", "MATH 70", "MATH 72", "MATH 135", "MATH 136", "MATH 145", "MATH 146"]
+      }
+    }
+  ],
+  "prereqs": {
+    "CS 15": ["CS 11"],
+    "CS 40": ["CS 15"],
+    "CS 61": ["CS 11"],
+    "CS 105": ["CS 15", "CS 40"],
+    "CS 111": ["CS 40"],
+    "CS 112": ["CS 15", "CS 40"],
+    "CS 115": ["CS 15"],
+    "CS 116": ["CS 40"],
+    "CS 117": ["CS 40", "CS 112"],
+    "CS 120": ["CS 15"],
+    "CS 121": ["CS 40"],
+    "CS 135": ["CS 15", ["MATH 70", "MATH 72"]],
+    "CS 138": ["CS 15"],
+    "CS 160": ["CS 15", ["CS 61", "MATH 61"]],
+    "CS 166": ["CS 160"],
+    "CS 170": ["CS 15", ["CS 61", "MATH 61"]],
+    "CS 175": ["CS 40", ["MATH 70", "MATH 72"]],
+    "CS 181": ["CS 105", "CS 40"],
+    "MATH 34": ["MATH 32"],
+    "MATH 42": ["MATH 34"],
+    "MATH 51": ["MATH 34"],
+    "MATH 65": ["MATH 34"],
+    "MATH 70": ["MATH 34"],
+    "MATH 121": ["MATH 42", ["MATH 70", "MATH 72"]],
+    "MATH 123": ["MATH 42", "MATH 51", ["MATH 70", "MATH 72"]],
+    "MATH 135": ["MATH 42", ["MATH 65", "MATH 61", "CS 61"]],
+    "MATH 136": ["MATH 135"],
+    "MATH 145": [["MATH 70", "MATH 72"], ["MATH 65", "MATH 61", "CS 61"]],
+    "MATH 146": ["MATH 145"],
+    "MATH 165": ["MATH 42"],
+    "MATH 166": ["MATH 165"]
+  },
+  "courses": {
+    "CS 112": {
+      "title": "Networks and Protocols",
+      "instructor": "Fahad Dogar",
+      "meeting_times": ["MoWe 10:30AM–11:45AM"]
+    },
+    "CS 116": {
+      "title": "Introduction to Computer Security",
+      "instructor": "Ming Chow",
+      "meeting_times": ["TuTh 1:30PM–2:45PM"]
+    },
+    "CS 117": {
+      "title": "Internet-Scale Distributed Systems",
+      "instructor": "Noah Mendelsohn",
+      "meeting_times": ["TuTh 3:00PM–4:15PM"]
+    },
+    "CS 120": {
+      "title": "Web Programming",
+      "instructor": "Ming Chow",
+      "meeting_times": ["MoWe 1:30PM–2:45PM"]
+    },
+    "CS 135": {
+      "title": "Introduction to Machine Learning",
+      "instructor": "Michael Hughes",
+      "meeting_times": ["TuTh 10:30AM–11:45AM"]
+    },
+    "CS 160": {
+      "title": "Algorithms",
+      "instructor": "Karen Edwards",
+      "meeting_times": ["MoWe 1:30PM–2:45PM"]
+    },
+    "CS 170": {
+      "title": "Computation Theory",
+      "instructor": "Lenore Cowen",
+      "meeting_times": ["TuTh 12:00PM–1:15PM"]
+    },
+    "MATH 121": {
+      "title": "Numerical Analysis",
+      "instructor": "Xiaozhe Hu",
+      "meeting_times": ["MoWe 3:00PM–4:15PM"]
+    },
+    "MATH 135": {
+      "title": "Real Analysis I",
+      "instructor": "Eric Quinto",
+      "meeting_times": ["MoWeFr 10:30AM–11:20AM"]
+    },
+    "MATH 136": {
+      "title": "Real Analysis II",
+      "instructor": "Corey Bregman",
+      "meeting_times": ["TuTh 10:30AM–11:45AM"]
+    },
+    "MATH 145": {
+      "title": "Abstract Algebra I",
+      "instructor": "Kim Ruane",
+      "meeting_times": ["TuTh 1:30PM–2:45PM"]
+    },
+    "MATH 165": {
+      "title": "Probability",
+      "instructor": "Corey Bregman",
+      "meeting_times": ["TuTh 3:00PM–4:15PM"]
+    }
+  }
+}

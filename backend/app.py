@@ -1,6 +1,7 @@
 """SIS Course Copilot backend.
 
     POST /enrich        course page HTML -> sidebar HTML fragment
+    GET  /recommend     recommended courses filling unmet requirements
     GET  /tips/<course> list crowd tips      (roadmap: in-memory stub)
     POST /tips/<course> add a crowd tip      (roadmap: in-memory stub)
     GET  /health        liveness check for the proxy
@@ -26,9 +27,10 @@ from sidebar import render_hardcoded, render_sidebar
 
 # Person C's real implementations replace the stubs as soon as they exist.
 try:
-    from degree import degree_check
+    from degree import degree_check, recommend
 except ImportError:
     from stubs import degree_check
+    recommend = None
 try:
     from sources import get_rating
 except ImportError:
@@ -98,6 +100,18 @@ def add_tip(course):
         return jsonify(error="need a course code and {\"tip\": \"...\"}"), 400
     TIPS.setdefault(code, []).append(tip[:500])
     return jsonify(TIPS[code]), 201
+
+
+@app.get("/recommend")
+def get_recommendations():
+    if recommend is None:
+        return jsonify(error="recommender not available"), 501
+    busy = request.args.getlist("busy")
+    try:
+        limit = max(1, min(20, int(request.args.get("limit", 5))))
+    except ValueError:
+        return jsonify(error="limit must be an integer"), 400
+    return jsonify(recommend(current_schedule=busy, rating_fn=get_rating, limit=limit))
 
 
 @app.get("/health")

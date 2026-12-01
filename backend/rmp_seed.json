@@ -1,0 +1,74 @@
+{
+  "fahad dogar": {
+    "rating": 3.9,
+    "difficulty": 3.8,
+    "would_take_again": 0.67,
+    "source": "RateMyProfessor"
+  },
+  "ming chow": {
+    "rating": 3.9,
+    "difficulty": 2.2,
+    "would_take_again": 0.86,
+    "source": "RateMyProfessor"
+  },
+  "noah mendelsohn": {
+    "rating": 4.0,
+    "difficulty": 3.8,
+    "would_take_again": 0.65,
+    "source": "RateMyProfessor"
+  },
+  "mark sheldon": {
+    "rating": 3.3,
+    "difficulty": 3.6,
+    "would_take_again": 0.6,
+    "source": "RateMyProfessor"
+  },
+  "karen edwards": {
+    "rating": 4.0,
+    "difficulty": 3.5,
+    "would_take_again": 0.75,
+    "source": "RateMyProfessor"
+  },
+  "vladimir podolskii": {
+    "rating": 3.3,
+    "difficulty": 4.1,
+    "would_take_again": 0.6,
+    "source": "RateMyProfessor"
+  },
+  "lenore cowen": {
+    "rating": 2.5,
+    "difficulty": 3.2,
+    "would_take_again": 0.14,
+    "source": "RateMyProfessor"
+  },
+  "michael hughes": {
+    "rating": 3.6,
+    "difficulty": 4.1,
+    "would_take_again": 0.67,
+    "source": "RateMyProfessor"
+  },
+  "eric quinto": {
+    "rating": 4.7,
+    "difficulty": 3.2,
+    "would_take_again": 1.0,
+    "source": "RateMyProfessor"
+  },
+  "corey bregman": {
+    "rating": 5.0,
+    "difficulty": 4.3,
+    "would_take_again": 1.0,
+    "source": "RateMyProfessor"
+  },
+  "xiaozhe hu": {
+    "rating": 4.4,
+    "difficulty": 3.7,
+    "would_take_again": 0.88,
+    "source": "RateMyProfessor"
+  },
+  "kim ruane": {
+    "rating": 4.8,
+    "difficulty": 2.9,
+    "would_take_again": 0.84,
+    "source": "RateMyProfessor"
+  }
+}
