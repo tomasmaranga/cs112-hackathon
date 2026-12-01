@@ -32,7 +32,7 @@ browser, so there is no per-course HTML to rewrite. Instead:
 | `COPILOT_PATHS` | `tab=TFP_CLASS_SEARCH` | comma list of URL substrings, case-insensitive |
 | `COPILOT_JS` | `copilot.js` | path to the injected script (run the proxy from `proxy/`) |
 | `COPILOT_BACKEND_PORT` | `5000` | |
-| `COPILOT_TIMEOUT` | `10` | seconds to wait for the backend (LLM call included) |
+| `COPILOT_TIMEOUT` | `30` | seconds to wait for the backend (LLM call included) |
 
 ## Testing without SIS
 

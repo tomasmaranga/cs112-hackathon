@@ -49,7 +49,7 @@ static char g_hosts[1024] = "sis.it.tufts.edu";
 static char g_paths[1024] = "tab=TFP_CLASS_SEARCH";
 static char g_js_path[1024] = "copilot.js";
 static int  g_backend_port = 5000;
-static int  g_backend_timeout = 10;
+static int  g_backend_timeout = 30;
 
 /* What goes before </body> on a matched page. The script then talks to the
  * proxy through /__copilot/... on the page's own origin. */
