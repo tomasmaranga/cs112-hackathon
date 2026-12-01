@@ -9,11 +9,15 @@ Routes:
   /nobody   html without </body>      (proxy must pass it through)
   /json     application/json          (proxy must not touch it)
   /gzip     gzip-encoded html if the request still has Accept-Encoding
+  /psp/...  the file named by $SIS_PAGE (a saved SIS class-search page)
 Every response echoes the request's Accept-Encoding in X-Saw-Accept-Encoding.
 """
 import gzip
+import os
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+SIS_PAGE = os.environ.get("SIS_PAGE")  # e.g. ../backend/samples/results_rendered.html
 
 PAGE = (b"<html><head><title>COMP 15</title></head><body>"
         b"<h1>COMP 15 Data Structures</h1>" + b"<p>filler</p>" * 2000 +
@@ -31,7 +35,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         p = self.path.split("?")[0]
-        if p == "/course":
+        if p.startswith("/psp/") and SIS_PAGE:
+            # a saved SIS class-search page, gzipped if the client allows it
+            body = open(SIS_PAGE, "rb").read()
+            gz = "gzip" in self.headers.get("Accept-Encoding", "")
+            if gz:
+                body = gzip.compress(body)
+            self.send_response(200); self.common("text/html; charset=UTF-8")
+            if gz:
+                self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Length", str(len(body))); self.end_headers()
+            self.wfile.write(body)
+        elif p.startswith("/__copilot/"):
+            self.send_error(500, "proxy should have answered this itself")
+        elif p == "/course":
             self.send_response(200); self.common("text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(PAGE))); self.end_headers()
             self.wfile.write(PAGE)

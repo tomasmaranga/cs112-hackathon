@@ -12,41 +12,36 @@ Point Firefox at HTTP/HTTPS proxy `localhost:9099` and trust `proxy_ca.crt` as a
 
 ## What it does
 
-For each request whose host matches `COPILOT_HOSTS` (and whose path contains one of
-`COPILOT_PATHS`, if set), and only for GET and POST:
+SIS class search is a JavaScript app: results arrive as JSON and are drawn in the
+browser, so there is no per-course HTML to rewrite. Instead:
 
-1. Strips `Accept-Encoding`, `If-None-Match`, and `If-Modified-Since` from the request,
-   so the server sends back a fresh, uncompressed 200.
-2. If the response is `200` + `text/html` and not compressed, it buffers the whole body
-   (Content-Length, chunked, or close-delimited).
-3. Sends `POST 127.0.0.1:5000/enrich?host=<host>&path=<path>` with `Content-Type: text/html`,
-   and the page as the body (the raw-HTML format from `backend/README.md`).
-4. On a `200` with a non-empty body, inserts the body just before the last `</body>`.
-   It then sends the page with a fresh `Content-Length`, without `Transfer-Encoding` or
-   `Content-Security-Policy`, and with `X-Copilot: injected`.
-5. In every other case, the original page goes out unchanged (`X-Copilot: passthrough`).
-   That covers the backend being down or timing out, a non-200 reply, an empty fragment,
-   and a page with no `</body>`.
+1. On `sis.it.tufts.edu` pages whose URL contains `tab=TFP_CLASS_SEARCH`, the proxy
+   strips `Accept-Encoding`, buffers the page, and inserts
+   `<script src="/__copilot/copilot.js"></script>` before `</body>` (`X-Copilot: injected`).
+2. `copilot.js` adds a **Copilot** button to each course row (`.tfp_accordion_row`).
+3. Clicking it POSTs that course's facts to `/__copilot/enrich?course=CS+15` on the SIS
+   origin. The proxy answers `/__copilot/*` itself and never sends it to SIS: it forwards
+   the request to backend `/enrich` and returns the sidebar fragment.
+4. If the backend is down, SIS loads normally and the button says Copilot is unavailable.
 
-Everything else is relayed exactly as before.
+`copilot.js` is read from disk on every request, so you can edit it without rebuilding.
 
 | env var | default | |
 |---|---|---|
-| `COPILOT_HOSTS` | `tufts.edu` | comma list; matches the host or any subdomain of it |
-| `COPILOT_PATHS` | *(any)* | comma list of path substrings, case-insensitive |
+| `COPILOT_HOSTS` | `sis.it.tufts.edu` | comma list; matches the host or any subdomain of it |
+| `COPILOT_PATHS` | `tab=TFP_CLASS_SEARCH` | comma list of URL substrings, case-insensitive |
+| `COPILOT_JS` | `copilot.js` | path to the injected script (run the proxy from `proxy/`) |
 | `COPILOT_BACKEND_PORT` | `5000` | |
 | `COPILOT_TIMEOUT` | `10` | seconds to wait for the backend (LLM call included) |
-
-**TODO once we see real SIS URLs:** narrow `COPILOT_HOSTS`/`COPILOT_PATHS` to the class
-search pages, so the rest of SIS doesn't wait on the backend.
 
 ## Testing without SIS
 
 ```sh
-python3 test_origin.py 8081 &            # fake origin: CL / chunked / EOF / gzip / json pages
+SIS_PAGE=../backend/samples/results_rendered.html python3 test_origin.py 8081 &  # serves a saved SIS page at /psp/...
 python3 stub_backend.py 5000 &           # or: cd ../backend && HARDCODED=1 python app.py
 COPILOT_HOSTS=127.0.0.1 ./proxy 9099 proxy_ca.crt proxy_ca.key &
-curl -x localhost:9099 -i http://127.0.0.1:8081/chunked | grep -i 'x-copilot\|sis-copilot'
+curl -x localhost:9099 -s 'http://127.0.0.1:8081/psp/x/?tab=TFP_CLASS_SEARCH' | tail -c 80
+curl -x localhost:9099 -d '<h1>CS 15</h1>' 'http://127.0.0.1:8081/__copilot/enrich?course=CS+15'
 ```
 
-Kill the backend and repeat: the page should come back unchanged with `X-Copilot: passthrough`.
+Kill the backend: the page still loads, and `/__copilot/enrich` returns 502.
