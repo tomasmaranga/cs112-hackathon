@@ -20,6 +20,17 @@ TIMEOUT_S = float(os.environ.get("BLURB_TIMEOUT", "20"))
 _cache = {}  # course code -> blurb; one call per course per process
 
 
+class Blurb(str):
+    """The blurb text; .ai is True only if an LLM actually wrote it."""
+    ai = False
+
+
+def _mark(text, ai):
+    b = Blurb(text)
+    b.ai = ai
+    return b
+
+
 def _fallback(course, fit):
     name = course.get("code") or "This course"
     if fit.get("already_taken"):
@@ -88,7 +99,7 @@ def make_blurb(course, fit):
         except Exception as e:  # never let the LLM break the sidebar
             print(f"[blurb] LLM failed, using fallback: {e}")
 
-    blurb = blurb or _fallback(course, fit)
+    blurb = _mark(blurb, True) if blurb else _mark(_fallback(course, fit), False)
     if key:
         _cache[key] = blurb
     return blurb

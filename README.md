@@ -40,23 +40,23 @@ the response.
 
 ### 1. C proxy changes (existing code)
 
-In `RELAY_RESPONSE`, after reading the response headers, add a branch.
+SIS class search is a JavaScript app: the page loads empty and results arrive as JSON
+(`siscs.it.tufts.edu/.../IScript_getSearchresultsAll3`), so there is no per-course HTML
+for the proxy to rewrite. What the proxy does instead (details in `proxy/README.md`):
 
-**Trigger:** request host is the SIS domain AND path is a course page AND response
-`Content-Type` is `text/html`. Everything else relays unchanged.
+1. **Inject:** on `sis.it.tufts.edu` pages whose URL contains `tab=TFP_CLASS_SEARCH`, it
+   strips `Accept-Encoding`, buffers the page (Content-Length, chunked, or close-delimited),
+   inserts `<script src="/__copilot/copilot.js">` before `</body>`, recomputes
+   `Content-Length`, and drops `Transfer-Encoding`.
+2. **Button:** `copilot.js` adds a **Copilot** button to every course row as SIS draws it.
+3. **Answer locally:** clicking it POSTs that course's facts to `/__copilot/enrich` on the
+   SIS origin. The proxy answers `/__copilot/*` itself and never sends it to SIS. It calls
+   backend `/enrich` and returns the sidebar, so there are no CORS problems and the
+   backend stays on localhost.
 
-**When triggered:**
-1. Strip `Accept-Encoding` from the *request* before forwarding, so the body comes
-   back uncompressed and editable.
-2. Buffer the full response body (reuse the Content-Length / chunked readers, but
-   collect into one buffer instead of streaming).
-3. `POST localhost:5000/enrich` with the HTML + course code.
-4. Backend returns an HTML sidebar fragment.
-5. Insert the fragment just before `</body>`.
-6. Recompute `Content-Length`, drop `Transfer-Encoding`, send to the browser.
-
-**Scope guard:** only touch SIS course pages. On any failure (backend down, no
-`</body>`), relay the original page untouched. Never break browsing.
+**Scope guard:** only that page is touched. On any failure (backend down, no `</body>`,
+compressed body), the original page is relayed untouched and the button says Copilot is
+unavailable. Never break browsing.
 
 ### 2. Python backend (`localhost:5000`)
 
