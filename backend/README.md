@@ -5,7 +5,8 @@ cd backend
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python app.py                 # localhost:5000
 HARDCODED=1 .venv/bin/python app.py     # fixed sidebar, ignores input (for proxy testing)
-OPENAI_API_KEY=sk-... .venv/bin/python app.py   # real LLM blurbs; template fallback otherwise
+LLMPROXY_API_KEY=... .venv/bin/python app.py   # real blurbs via Tufts LLMProxy (4o-mini)
+OPENAI_API_KEY=sk-... .venv/bin/python app.py   # or OpenAI directly; template fallback otherwise
 ```
 
 ## Contract for the proxy (Person A)

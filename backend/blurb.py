@@ -1,17 +1,30 @@
 """The single LLM call: course description + degree status -> 2-sentence blurb.
 
-Uses Tufts LLMProxy when LLMPROXY_API_KEY and LLMPROXY_ENDPOINT are set.
-Without credentials, or on any error/timeout, it falls back to a deterministic
+Provider, in order:
+  1. Tufts LLMProxy when LLMPROXY_API_KEY is set (model "4o-mini" = GPT-4o-mini).
+  2. OpenAI directly when OPENAI_API_KEY is set.
+Without a key, or on any error/timeout, it falls back to a deterministic
 template so the sidebar always renders.
 """
 import os
 
 from llm_client import generate as llm_generate, is_configured
 
-MODEL = os.environ.get("BLURB_MODEL", "4o-mini")
-TIMEOUT_S = float(os.environ.get("BLURB_TIMEOUT", "6"))
+MODEL = os.environ.get("BLURB_MODEL", "gpt-4o-mini")
+TIMEOUT_S = float(os.environ.get("BLURB_TIMEOUT", "20"))
 
 _cache = {}  # (course code, counts_toward) -> blurb
+
+
+class Blurb(str):
+    """The blurb text; .ai is True only if an LLM actually wrote it."""
+    ai = False
+
+
+def _mark(text, ai):
+    b = Blurb(text)
+    b.ai = ai
+    return b
 
 
 def _fallback(course, fit):
@@ -37,29 +50,41 @@ def make_blurb(course, fit):
         return _cache[key]
 
     blurb = None
+    system = (
+        "You advise a Tufts student choosing courses. In exactly 2 short "
+        "sentences, say why this course does or doesn't fit them. Be concrete; "
+        "don't invent facts beyond what's given."
+    )
+    facts = (
+        f"Course: {course.get('code')} {course.get('title')}\n"
+        f"Description: {course.get('description') or '(none)'}\n"
+        f"Degree check: {fit}\n"
+    )
     if is_configured():
         try:
-            system = (
-                "You advise a Tufts student choosing courses. In exactly 2 short "
-                "sentences, say why this course does or doesn't fit them. Be concrete; "
-                "don't invent facts beyond what's given."
-            )
-            prompt = (
-                f"Course: {course.get('code')} {course.get('title')}\n"
-                f"Description: {course.get('description') or '(none)'}\n"
-                f"Degree check: {fit}\n"
-            )
             blurb = llm_generate(
-                query=prompt,
+                query=facts,
                 system=system,
-                model=MODEL,
                 temperature=0.4,
                 timeout=TIMEOUT_S,
             ) or None
         except Exception as e:  # never let the LLM break the sidebar
-            print(f"[blurb] LLM failed, using fallback: {e}")
+            print(f"[blurb] LLMProxy failed, using fallback: {e}")
+    elif os.environ.get("OPENAI_API_KEY"):
+        try:
+            from openai import OpenAI
+            client = OpenAI(timeout=TIMEOUT_S, max_retries=0)
+            resp = client.chat.completions.create(
+                model=MODEL,
+                messages=[{"role": "user", "content": system + "\n\n" + facts}],
+                max_tokens=120,
+                temperature=0.4,
+            )
+            blurb = (resp.choices[0].message.content or "").strip() or None
+        except Exception as e:  # never let the LLM break the sidebar
+            print(f"[blurb] OpenAI failed, using fallback: {e}")
 
-    blurb = blurb or _fallback(course, fit)
-    if code:
+    blurb = _mark(blurb, True) if blurb else _mark(_fallback(course, fit), False)
+    if key:
         _cache[key] = blurb
     return blurb

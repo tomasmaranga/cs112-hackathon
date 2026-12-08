@@ -45,10 +45,18 @@
 #define COPILOT_MAX_BODY   (32 * 1024 * 1024)   /* biggest page we buffer   */
 #define COPILOT_MAX_FRAG   (4 * 1024 * 1024)    /* biggest backend response */
 
-static char g_hosts[1024] = "tufts.edu";
-static char g_paths[1024] = "";
+static char g_hosts[1024] = "sis.it.tufts.edu";
+static char g_paths[1024] = "tab=TFP_CLASS_SEARCH";
+static char g_js_path[1024] = "copilot.js";
 static int  g_backend_port = 5000;
-static int  g_backend_timeout = 10;
+static int  g_backend_timeout = 30;
+
+/* What goes before </body> on a matched page. The script then talks to the
+ * proxy through /__copilot/... on the page's own origin. */
+static const char COPILOT_TAG[] =
+    "<script src=\"/__copilot/copilot.js\"></script>";
+#define COPILOT_PREFIX "/__copilot/"
+#define COPILOT_MAX_REQ (1024 * 1024)
 
 static void copilot_config_init(void) {
     const char *v;
@@ -56,6 +64,8 @@ static void copilot_config_init(void) {
         snprintf(g_hosts, sizeof(g_hosts), "%s", v);
     if ((v = getenv("COPILOT_PATHS")) != NULL)
         snprintf(g_paths, sizeof(g_paths), "%s", v);
+    if ((v = getenv("COPILOT_JS")) != NULL)
+        snprintf(g_js_path, sizeof(g_js_path), "%s", v);
     if ((v = getenv("COPILOT_BACKEND_PORT")) != NULL && atoi(v) > 0)
         g_backend_port = atoi(v);
     if ((v = getenv("COPILOT_TIMEOUT")) != NULL && atoi(v) > 0)
@@ -98,8 +108,12 @@ static int path_entry_match(const char *e, size_t elen, const void *ctx) {
     return strcasestr((const char *)ctx, needle) != NULL;
 }
 
+static int copilot_host(const char *host) {
+    return list_any(g_hosts, host_entry_match, host);
+}
+
 static int copilot_wants(const char *host, const char *path) {
-    if (!list_any(g_hosts, host_entry_match, host)) return 0;
+    if (!copilot_host(host)) return 0;
     if (g_paths[0] == '\0') return 1;
     return list_any(g_paths, path_entry_match, path);
 }
@@ -152,7 +166,7 @@ static int ep_pending(struct endpoint *e) {
 /* ---------------------------------------------------------------------- */
 
 enum rstate { R_HDR = 0, R_LEN, R_CHUNK_SIZE, R_CHUNK_DATA, R_CHUNK_TRAILER, R_EOF };
-enum qstate { Q_HDR = 0, Q_BODY, Q_RAW };
+enum qstate { Q_HDR = 0, Q_BODY, Q_RAW, Q_LOCAL };
 
 /* What we remember about each request until its response arrives. */
 struct req_info {
@@ -194,11 +208,17 @@ struct conn_state {
     struct req_info q[REQ_QUEUE];
     int qhead, qcount;
     char default_host[256];
+
+    /* a /__copilot/... request the proxy answers itself */
+    char local_path[2048];
+    char *lbody;
+    size_t llen, lneed;
 };
 
 static void cs_free(struct conn_state *cs) {
     free(cs->rp.saved_hdr);
     free(cs->rp.body);
+    free(cs->lbody);
     free(cs);
 }
 
@@ -234,7 +254,10 @@ static int line_is(const char *line, size_t len, const char *name) {
 /* Request side: track host/path per request, strip Accept-Encoding        */
 /* ---------------------------------------------------------------------- */
 
-static int finish_request(struct conn_state *cs, struct endpoint *to) {
+static int local_respond(struct conn_state *cs, struct endpoint *cli);
+
+static int finish_request(struct conn_state *cs, struct endpoint *to,
+                          struct endpoint *cli) {
     struct req_parser *rq = &cs->rq;
     char *h = rq->hdr;
     size_t len = rq->hlen;
@@ -262,6 +285,29 @@ static int finish_request(struct conn_state *cs, struct endpoint *to) {
         if (path == NULL) path = "/";
     }
     snprintf(ri.path, sizeof(ri.path), "%s", path);
+
+    /* /__copilot/... on a Copilot host: answered by the proxy, never sent
+     * to SIS. Collect the request body (if any) first. */
+    if (strncmp(ri.path, COPILOT_PREFIX, strlen(COPILOT_PREFIX)) == 0 &&
+        copilot_host(ri.host)) {
+        char cl[32];
+        long long need = 0;
+        if (get_header(h, len, "Content-Length", cl, sizeof(cl)))
+            need = strtoll(cl, NULL, 10);
+        if (need < 0 || need > COPILOT_MAX_REQ) return -1;
+        snprintf(cs->local_path, sizeof(cs->local_path), "%s", ri.path);
+        free(cs->lbody);
+        cs->lbody = malloc(need + 1);
+        if (cs->lbody == NULL) return -1;
+        cs->llen = 0;
+        cs->lneed = (size_t)need;
+        if (need > 0) {
+            rq->st = Q_LOCAL;
+            return 0;
+        }
+        rq->st = Q_HDR;
+        return local_respond(cs, cli);
+    }
 
     ri.intercept = (strcasecmp(method, "GET") == 0 ||
                     strcasecmp(method, "POST") == 0) &&
@@ -307,7 +353,7 @@ static int finish_request(struct conn_state *cs, struct endpoint *to) {
 }
 
 static int req_feed(struct conn_state *cs, const char *d, size_t n,
-                    struct endpoint *to) {
+                    struct endpoint *to, struct endpoint *cli) {
     struct req_parser *rq = &cs->rq;
     size_t i = 0, span = 0;
 
@@ -330,11 +376,25 @@ static int req_feed(struct conn_state *cs, const char *d, size_t n,
                     rq->hlen = 0;
                 } else if (rq->hlen >= 4 &&
                            memcmp(rq->hdr + rq->hlen - 4, "\r\n\r\n", 4) == 0) {
-                    if (finish_request(cs, to) < 0) return -1;
+                    if (finish_request(cs, to, cli) < 0) return -1;
                 }
             }
             span = i;
             break;
+
+        case Q_LOCAL: {
+            size_t take = n - i;
+            if (take > cs->lneed - cs->llen) take = cs->lneed - cs->llen;
+            memcpy(cs->lbody + cs->llen, d + i, take);
+            cs->llen += take;
+            i += take;
+            span = i;  /* consumed by us, not forwarded */
+            if (cs->llen == cs->lneed) {
+                rq->st = Q_HDR;
+                if (local_respond(cs, cli) < 0) return -1;
+            }
+            break;
+        }
 
         case Q_BODY: {
             size_t take = n - i;
@@ -358,22 +418,6 @@ static int req_feed(struct conn_state *cs, const char *d, size_t n,
 /* Backend call: POST the page to 127.0.0.1:<port>/enrich                  */
 /* ---------------------------------------------------------------------- */
 
-static void url_encode(const char *s, char *out, size_t outsz) {
-    static const char hex[] = "0123456789ABCDEF";
-    size_t o = 0;
-    for (; *s && o + 4 < outsz; s++) {
-        unsigned char c = (unsigned char)*s;
-        if (isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') {
-            out[o++] = c;
-        } else {
-            out[o++] = '%';
-            out[o++] = hex[c >> 4];
-            out[o++] = hex[c & 15];
-        }
-    }
-    out[o] = '\0';
-}
-
 /* Decode a chunked body in place. Returns new length, or -1 if malformed. */
 static long long dechunk(char *b, size_t len) {
     size_t r = 0, w = 0;
@@ -393,7 +437,7 @@ static long long dechunk(char *b, size_t len) {
 
 /* On success returns 0 and sets frag/flen to the fragment inside raw,
  * which the caller frees. Any failure returns -1 (caller relays untouched). */
-static int copilot_enrich(const struct req_info *ri, const char *body,
+static int copilot_enrich(const char *query, const char *body,
                           size_t blen, char **raw, const char **frag,
                           size_t *flen) {
     *raw = NULL;
@@ -416,16 +460,14 @@ static int copilot_enrich(const struct req_info *ri, const char *body,
         return -1;
     }
 
-    char ehost[800], epath[6200], req[8192];
-    url_encode(ri->host, ehost, sizeof(ehost));
-    url_encode(ri->path, epath, sizeof(epath));
+    char req[8192];
     int n = snprintf(req, sizeof(req),
-                     "POST /enrich?host=%s&path=%s HTTP/1.1\r\n"
+                     "POST /enrich?%s HTTP/1.1\r\n"
                      "Host: 127.0.0.1:%d\r\n"
                      "Content-Type: text/html; charset=utf-8\r\n"
                      "Content-Length: %zu\r\n"
                      "Connection: close\r\n\r\n",
-                     ehost, epath, g_backend_port, blen);
+                     query, g_backend_port, blen);
     struct endpoint be = { fd, NULL };
     if (n < 0 || (size_t)n >= sizeof(req) ||
         ep_write_all(&be, req, n) < 0 || ep_write_all(&be, body, blen) < 0) {
@@ -529,16 +571,12 @@ static int copilot_finalize(struct conn_state *cs, struct endpoint *to) {
     size_t blen = rp->blen;
 
     char *raw = NULL;
-    const char *frag = NULL;
-    size_t flen = 0;
-    const char *at = NULL;
-
-    if (copilot_enrich(&rp->req, body, blen, &raw, &frag, &flen) == 0 && flen > 0) {
-        at = rfind_ci(body, blen, "</body>");
-        if (at == NULL)
-            fprintf(stderr, "[copilot] no </body> in %s%s, passing through\n",
-                    rp->req.host, rp->req.path);
-    }
+    const char *frag = COPILOT_TAG;
+    size_t flen = sizeof(COPILOT_TAG) - 1;
+    const char *at = rfind_ci(body, blen, "</body>");
+    if (at == NULL)
+        fprintf(stderr, "[copilot] no </body> in %s%s, passing through\n",
+                rp->req.host, rp->req.path);
     int inject = at != NULL;
     size_t pos = inject ? (size_t)(at - body) : blen;
     if (!inject) flen = 0;
@@ -583,8 +621,8 @@ static int copilot_finalize(struct conn_state *cs, struct endpoint *to) {
         rc = -1;
 
     if (inject)
-        fprintf(stderr, "[copilot] injected %zu-byte sidebar into %s%s\n",
-                flen, rp->req.host, rp->req.path);
+        fprintf(stderr, "[copilot] injected script into %s%s\n",
+                rp->req.host, rp->req.path);
 
     free(out);
     free(raw);
@@ -593,6 +631,63 @@ static int copilot_finalize(struct conn_state *cs, struct endpoint *to) {
     rp->saved_hlen = 0;
     rp->blen = 0;
     return rc;
+}
+
+static int send_local(struct endpoint *cli, int status, const char *reason,
+                      const char *ctype, const char *body, size_t blen) {
+    char h[512];
+    int n = snprintf(h, sizeof(h),
+                     "HTTP/1.1 %d %s\r\n"
+                     "Content-Type: %s\r\n"
+                     "Content-Length: %zu\r\n"
+                     "Cache-Control: no-store\r\n"
+                     "X-Proxy: CS112\r\n\r\n",
+                     status, reason, ctype, blen);
+    if (ep_write_all(cli, h, n) < 0) return -1;
+    return blen ? ep_write_all(cli, body, blen) : 0;
+}
+
+/* Answer a /__copilot/... request ourselves:
+ *   GET  /__copilot/copilot.js          the injected script (read from disk,
+ *                                       so it can be edited without rebuild)
+ *   POST /__copilot/enrich?course=...   forwarded to backend /enrich
+ */
+static int local_respond(struct conn_state *cs, struct endpoint *cli) {
+    const char *p = cs->local_path + strlen(COPILOT_PREFIX);
+    int rc;
+
+    if (strncmp(p, "copilot.js", 10) == 0) {
+        FILE *f = fopen(g_js_path, "rb");
+        if (f == NULL) {
+            fprintf(stderr, "[copilot] cannot open %s\n", g_js_path);
+            return send_local(cli, 404, "Not Found", "text/plain", "", 0);
+        }
+        char *js = malloc(COPILOT_MAX_REQ);
+        size_t n = js ? fread(js, 1, COPILOT_MAX_REQ, f) : 0;
+        fclose(f);
+        rc = send_local(cli, 200, "OK", "application/javascript; charset=utf-8",
+                        js ? js : "", n);
+        free(js);
+        return rc;
+    }
+
+    if (strncmp(p, "enrich", 6) == 0) {
+        const char *q = strchr(cs->local_path, '?');
+        char *raw = NULL;
+        const char *frag = NULL;
+        size_t flen = 0;
+        fprintf(stderr, "[copilot] sidebar request %s\n", cs->local_path);
+        if (copilot_enrich(q ? q + 1 : "", cs->lbody ? cs->lbody : "", cs->llen,
+                           &raw, &frag, &flen) == 0 && flen > 0) {
+            rc = send_local(cli, 200, "OK", "text/html; charset=utf-8", frag, flen);
+        } else {
+            rc = send_local(cli, 502, "Bad Gateway", "text/plain", "", 0);
+        }
+        free(raw);
+        return rc;
+    }
+
+    return send_local(cli, 404, "Not Found", "text/plain", "", 0);
 }
 
 /* ---------------------------------------------------------------------- */
@@ -763,7 +858,7 @@ static void relay(struct endpoint *cli, struct endpoint *srv,
     snprintf(cs->default_host, sizeof(cs->default_host), "%s", default_host);
     char buf[BUFFER_SIZE];
 
-    if (initial_len > 0 && req_feed(cs, initial, initial_len, srv) < 0) goto out;
+    if (initial_len > 0 && req_feed(cs, initial, initial_len, srv, cli) < 0) goto out;
 
     int maxfd = cli->fd > srv->fd ? cli->fd : srv->fd;
     for (;;) {
@@ -783,7 +878,7 @@ static void relay(struct endpoint *cli, struct endpoint *srv,
         if (c_ready) {
             int n = ep_read(cli, buf, sizeof(buf));
             if (n < 0) goto out;
-            if (n > 0 && req_feed(cs, buf, n, srv) < 0) goto out;
+            if (n > 0 && req_feed(cs, buf, n, srv, cli) < 0) goto out;
         }
         if (s_ready) {
             int n = ep_read(srv, buf, sizeof(buf));
