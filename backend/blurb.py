@@ -1,15 +1,17 @@
 """The single LLM call: course description + degree status -> 2-sentence blurb.
 
-Uses GPT-4o-mini (per the README) when OPENAI_API_KEY is set. Without a key, or
-on any error/timeout, it falls back to a deterministic template so the sidebar
-always renders.
+Uses Tufts LLMProxy when LLMPROXY_API_KEY and LLMPROXY_ENDPOINT are set.
+Without credentials, or on any error/timeout, it falls back to a deterministic
+template so the sidebar always renders.
 """
 import os
 
-MODEL = os.environ.get("BLURB_MODEL", "gpt-4o-mini")
+from llm_client import generate as llm_generate, is_configured
+
+MODEL = os.environ.get("BLURB_MODEL", "4o-mini")
 TIMEOUT_S = float(os.environ.get("BLURB_TIMEOUT", "6"))
 
-_cache = {}  # course code -> blurb; one call per course per process
+_cache = {}  # (course code, counts_toward) -> blurb
 
 
 def _fallback(course, fit):
@@ -29,34 +31,35 @@ def _fallback(course, fit):
 
 
 def make_blurb(course, fit):
-    key = course.get("code") or course.get("title")
+    code = course.get("code") or course.get("title")
+    key = (code, fit.get("counts_toward"), fit.get("already_taken"), fit.get("prereqs_met"))
     if key in _cache:
         return _cache[key]
 
     blurb = None
-    if os.environ.get("OPENAI_API_KEY"):
+    if is_configured():
         try:
-            from openai import OpenAI
-            client = OpenAI(timeout=TIMEOUT_S, max_retries=0)
-            prompt = (
+            system = (
                 "You advise a Tufts student choosing courses. In exactly 2 short "
                 "sentences, say why this course does or doesn't fit them. Be concrete; "
-                "don't invent facts beyond what's given.\n\n"
+                "don't invent facts beyond what's given."
+            )
+            prompt = (
                 f"Course: {course.get('code')} {course.get('title')}\n"
                 f"Description: {course.get('description') or '(none)'}\n"
                 f"Degree check: {fit}\n"
             )
-            resp = client.chat.completions.create(
+            blurb = llm_generate(
+                query=prompt,
+                system=system,
                 model=MODEL,
-                messages=[{"role": "user", "content": prompt}],
-                max_tokens=120,
                 temperature=0.4,
-            )
-            blurb = (resp.choices[0].message.content or "").strip() or None
+                timeout=TIMEOUT_S,
+            ) or None
         except Exception as e:  # never let the LLM break the sidebar
             print(f"[blurb] LLM failed, using fallback: {e}")
 
     blurb = blurb or _fallback(course, fit)
-    if key:
+    if code:
         _cache[key] = blurb
     return blurb
