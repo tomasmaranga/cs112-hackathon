@@ -71,8 +71,8 @@
     x.textContent = "×";
     x.title = "Close";
     x.setAttribute("style",
-      "position:absolute;top:4px;right:8px;border:0;background:none;" +
-      "font:18px sans-serif;color:#7b8794;cursor:pointer");
+      "all:unset;position:absolute;top:10px;right:10px;" +
+      "font:18px/1 sans-serif;color:#ffffff;cursor:pointer;padding:0 4px");
     x.onclick = function () { panel.remove(); };
     panel.appendChild(x);
     document.body.appendChild(panel);

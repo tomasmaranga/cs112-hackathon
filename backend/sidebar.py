@@ -9,14 +9,9 @@ _env = Environment(autoescape=True)
 
 TEMPLATE = _env.from_string("""
 <div id="sis-copilot" style="all:initial;position:fixed;top:72px;right:16px;z-index:2147483647;width:320px;max-height:calc(100vh - 96px);overflow:auto;box-sizing:border-box;background:#ffffff;color:#1f2933;border:1px solid #d5dbe1;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#3172ae;color:#ffffff;border-radius:10px 10px 0 0;">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 34px 10px 14px;background:#3172ae;color:#ffffff;border-radius:10px 10px 0 0;">
     <span style="font-weight:600;font-size:13px;letter-spacing:.02em;">SIS Course Copilot</span>
-    <div style="display:flex;align-items:center;gap:8px;">
-      {% if student_name %}
-      <button type="button" onclick="fetch('http://localhost:5000/api/session',{method:'DELETE',credentials:'include'}).then(function(){location.reload();});" style="all:unset;cursor:pointer;font-size:11px;color:#e0eefb;text-decoration:underline;">Change sheet</button>
-      {% endif %}
-      <button type="button" onclick="var b=document.getElementById('sis-copilot-body');var h=b.style.display==='none';b.style.display=h?'block':'none';this.textContent=h?'–':'+';" style="all:unset;cursor:pointer;font-size:18px;line-height:1;padding:0 4px;color:#ffffff;" aria-label="Toggle sidebar">–</button>
-    </div>
+    <button type="button" onclick="var b=document.getElementById('sis-copilot-body');var h=b.style.display==='none';b.style.display=h?'block':'none';this.textContent=h?'–':'+';" style="all:unset;cursor:pointer;font-size:18px;line-height:1;padding:0 4px;color:#ffffff;" aria-label="Toggle sidebar">–</button>
   </div>
   <div id="sis-copilot-body" style="padding:12px 14px;">
     <div style="font-size:12px;color:#5f6b7a;">{{ c.code or "Course" }}</div>
@@ -69,8 +64,11 @@ TEMPLATE = _env.from_string("""
       {% else %}<div style="font-size:13px;color:#5f6b7a;">No tips yet.</div>{% endfor %}
     </div>
 
-    <div style="margin-top:12px;padding-top:8px;border-top:1px solid #e4e7eb;font-size:11px;color:#7b8794;">
-      Unofficial — confirm with your advisor. This tool never registers you for anything.
+    <div style="margin-top:12px;padding-top:8px;border-top:1px solid #e4e7eb;font-size:11px;color:#7b8794;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;">
+      <span>Unofficial — confirm with your advisor. This tool never registers you for anything.</span>
+      {% if student_name %}
+      <button type="button" onclick="var btn=this;btn.disabled=true;btn.textContent='Loading...';fetch('http://localhost:5000/api/session',{method:'DELETE',credentials:'include'}).then(function(){return fetch('http://localhost:5000/enrich',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({html:'<html><body></body></html>'})});}).then(function(r){return r.text();}).then(function(frag){var cur=document.getElementById('sis-copilot');if(cur&&frag.indexOf('sis-copilot')!==-1){var h=document.createElement('div');h.innerHTML=frag;var p=h.querySelector('#sis-copilot');if(p){cur.replaceWith(p);p.querySelectorAll('script').forEach(function(os){var s=document.createElement('script');s.textContent=os.textContent;os.parentNode.replaceChild(s,os);});}}});" style="all:unset;cursor:pointer;color:#3172ae;text-decoration:underline;white-space:nowrap;flex-shrink:0;">Change sheet</button>
+      {% endif %}
     </div>
   </div>
 </div>
