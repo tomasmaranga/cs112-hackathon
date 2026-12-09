@@ -53,11 +53,11 @@ echo "== starting backend ($PY)"
 BACK=$!
 
 for i in $(seq 1 30); do
-  curl -sf localhost:5000/health >/dev/null 2>&1 && break
+  curl -sf --noproxy '*' http://127.0.0.1:5000/health >/dev/null 2>&1 && break
   kill -0 "$BACK" 2>/dev/null || { echo "Backend died on startup"; exit 1; }
   sleep 0.5
 done
-curl -sf localhost:5000/health >/dev/null || { echo "Backend never came up"; exit 1; }
+curl -sf --noproxy '*' http://127.0.0.1:5000/health >/dev/null || { echo "Backend never came up"; exit 1; }
 echo "== backend OK"
 
 echo "== starting proxy on :9099  (Firefox: HTTP+HTTPS proxy localhost:9099)"
