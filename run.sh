@@ -19,7 +19,7 @@ fi
 
 # Pick a Python that has Flask + BeautifulSoup (backend/.venv, conda's python, or python3).
 PY=""
-for c in backend/.venv/bin/python python python3; do
+for c in "$PWD/backend/.venv/bin/python" python python3; do
   if command -v "$c" >/dev/null && "$c" -c "import flask, bs4" 2>/dev/null; then PY=$c; break; fi
 done
 if [ -z "$PY" ]; then
