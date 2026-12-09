@@ -8,12 +8,12 @@ from jinja2 import Environment
 _env = Environment(autoescape=True)
 
 TEMPLATE = _env.from_string("""
-<div id="sis-copilot" style="all:initial;position:fixed;top:72px;right:16px;z-index:2147483647;width:320px;max-height:calc(100vh - 96px);overflow:auto;box-sizing:border-box;background:#ffffff;color:#1f2933;border:1px solid #d5dbe1;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<div id="sis-copilot"{% if session_id %} data-session-id="{{ session_id }}"{% endif %} style="all:initial;position:fixed;top:72px;right:16px;z-index:2147483647;width:320px;max-height:calc(100vh - 96px);overflow:auto;box-sizing:border-box;background:#ffffff;color:#1f2933;border:1px solid #d5dbe1;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 36px 10px 14px;background:#3172ae;color:#ffffff;border-radius:10px 10px 0 0;min-height:40px;box-sizing:border-box;">
     <span style="font-weight:600;font-size:13px;letter-spacing:.02em;">SIS Course Copilot</span>
     <div style="display:flex;align-items:center;gap:8px;">
       {% if student_name %}
-      <span role="button" tabindex="0" onclick="var b=this;b.style.opacity='0.6';b.textContent='Loading...';fetch('/__copilot/enrich?action=reset',{method:'POST',credentials:'omit',body:'reset'}).then(function(r){return r.text();}).then(function(frag){if(window.__sisCopilotShow){window.__sisCopilotShow(frag);}});" style="cursor:pointer;font-size:11px;font-weight:500;color:#ffffff;background:rgba(255,255,255,0.18);padding:2px 8px;border-radius:999px;white-space:nowrap;line-height:1.4;">Change sheet</span>
+      <span role="button" tabindex="0" onclick="var b=this;b.style.opacity='0.6';b.textContent='Loading...';var sid=(window.__sisCopilotSession&&window.__sisCopilotSession.get())||'';fetch('/__copilot/enrich?action=reset&session_id='+encodeURIComponent(sid),{method:'POST',credentials:'omit',body:'reset'}).then(function(r){return r.text();}).then(function(frag){if(window.__sisCopilotShow){window.__sisCopilotShow(frag);}});" style="cursor:pointer;font-size:11px;font-weight:500;color:#ffffff;background:rgba(255,255,255,0.18);padding:2px 8px;border-radius:999px;white-space:nowrap;line-height:1.4;">Change sheet</span>
       {% endif %}
       <span role="button" tabindex="0" onclick="var b=document.getElementById('sis-copilot-body');var h=b.style.display==='none';b.style.display=h?'block':'none';this.textContent=h?'–':'+';" style="cursor:pointer;font-size:18px;line-height:1;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;color:#ffffff;" aria-label="Toggle sidebar">–</span>
     </div>
@@ -77,7 +77,7 @@ TEMPLATE = _env.from_string("""
 """)
 
 SETUP_TEMPLATE = _env.from_string("""
-<div id="sis-copilot" style="all:initial;position:fixed;top:72px;right:16px;z-index:2147483647;width:340px;max-height:calc(100vh - 96px);overflow:auto;box-sizing:border-box;background:#ffffff;color:#1f2933;border:1px solid #d5dbe1;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:13px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<div id="sis-copilot"{% if reset %} data-reset="1"{% endif %} style="all:initial;position:fixed;top:72px;right:16px;z-index:2147483647;width:340px;max-height:calc(100vh - 96px);overflow:auto;box-sizing:border-box;background:#ffffff;color:#1f2933;border:1px solid #d5dbe1;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:13px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 36px 10px 14px;background:#3172ae;color:#ffffff;border-radius:10px 10px 0 0;min-height:40px;box-sizing:border-box;">
     <span style="font-weight:600;font-size:13px;letter-spacing:.02em;">SIS Course Copilot</span>
     <span role="button" tabindex="0" onclick="var b=document.getElementById('sis-copilot-body');var h=b.style.display==='none';b.style.display=h?'block':'none';this.textContent=h?'–':'+';" style="cursor:pointer;font-size:18px;line-height:1;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;color:#ffffff;" aria-label="Toggle sidebar">–</span>
@@ -261,18 +261,18 @@ def _fit_style(fit):
     return "Doesn't fill a remaining requirement", "#f5f7fa", "#e4e7eb", "#3e4c59"
 
 
-def render_sidebar(course, fit, rating, blurb, tips=(), student_name=None):
+def render_sidebar(course, fit, rating, blurb, tips=(), student_name=None, session_id=None):
     fit = fit or {}
     headline, bg, border, fg = _fit_style(fit)
     return TEMPLATE.render(
         c=course, fit=fit, rating=rating, blurb=blurb, tips=list(tips),
         fit_headline=headline, fit_bg=bg, fit_border=border, fit_fg=fg,
-        student_name=student_name,
+        student_name=student_name, session_id=session_id,
     ).strip()
 
 
-def render_setup_sidebar(majors):
-    return SETUP_TEMPLATE.render(majors=list(majors or [])).strip()
+def render_setup_sidebar(majors, reset=False):
+    return SETUP_TEMPLATE.render(majors=list(majors or []), reset=reset).strip()
 
 
 def render_hardcoded():

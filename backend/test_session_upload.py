@@ -109,6 +109,11 @@ class SessionUploadTests(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn(b"CS Core", res.data)
 
+        # A browser with no copilot_session cookie (session_id=none) gets the setup form
+        new_browser = anon.post("/enrich?course=CS+40&session_id=none", data=html, content_type="text/html")
+        self.assertEqual(new_browser.status_code, 200)
+        self.assertIn(b"Upload Degree Sheet", new_browser.data)
+
 
 if __name__ == "__main__":
     unittest.main()

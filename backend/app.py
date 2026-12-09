@@ -80,6 +80,11 @@ def _active_sheet():
 
 
 def _active_or_latest_session():
+    req_sid = request.args.get("session_id")
+    if req_sid is not None:
+        if not req_sid or req_sid == "none":
+            return None
+        return get_session(req_sid)
     return _active_session() or get_latest_session()
 
 
@@ -207,7 +212,7 @@ def enrich():
             sess = _active_or_latest_session()
             if sess:
                 delete_session(sess["session_id"])
-            return _fragment(render_setup_sidebar(list_majors()))
+            return _fragment(render_setup_sidebar(list_majors(), reset=True))
 
         if action == "parse":
             body = request.get_json(force=True, silent=True) or {}
@@ -268,7 +273,7 @@ def enrich():
         blurb = make_blurb(course, fit)
         tips = TIPS.get(course["code"], [])
         student_name = (sess.get("student") or {}).get("name")
-        return _fragment(render_sidebar(course, fit, rating, blurb, tips, student_name=student_name))
+        return _fragment(render_sidebar(course, fit, rating, blurb, tips, student_name=student_name, session_id=sess.get("session_id")))
     except Exception:
         traceback.print_exc()
         return "enrich failed", 500

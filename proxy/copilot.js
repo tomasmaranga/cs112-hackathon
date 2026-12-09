@@ -59,6 +59,19 @@
       "</table><h3>Description</h3><p>" + esc(f.desc) + "</p></body></html>";
   }
 
+  function getCookieSession() {
+    var m = /(?:^|;\s*)copilot_session=([^;]+)/.exec(document.cookie || "");
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+  function setCookieSession(sid) {
+    if (!sid) return;
+    document.cookie = "copilot_session=" + encodeURIComponent(sid) + "; path=/; max-age=2592000; SameSite=Lax";
+  }
+  function clearCookieSession() {
+    document.cookie = "copilot_session=; path=/; max-age=0; SameSite=Lax";
+  }
+  window.__sisCopilotSession = { get: getCookieSession, set: setCookieSession, clear: clearCookieSession };
+
   function showPanel(html) {
     var old = document.getElementById("sis-copilot");
     if (old) old.remove();
@@ -67,6 +80,9 @@
     var panel = holder.querySelector("#sis-copilot") || holder.firstElementChild;
     if (!panel) return;
     if (!panel.id) panel.id = "sis-copilot";
+    var sid = panel.getAttribute("data-session-id");
+    if (sid) setCookieSession(sid);
+    if (panel.getAttribute("data-reset") === "1") clearCookieSession();
     var x = document.createElement("span");
     x.setAttribute("role", "button");
     x.setAttribute("tabindex", "0");
@@ -101,7 +117,10 @@
     window.__sisCopilotLastHtml = factsToHtml(f);
     status("Copilot is looking up " + f.code + "…");
     btn.disabled = true;
-    fetch("/__copilot/enrich?course=" + encodeURIComponent(f.code), {
+    var sid = getCookieSession();
+    var url = "/__copilot/enrich?course=" + encodeURIComponent(f.code) +
+      "&session_id=" + encodeURIComponent(sid || "none");
+    fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/html; charset=utf-8" },
       body: window.__sisCopilotLastHtml,
