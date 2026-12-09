@@ -82,6 +82,7 @@
       oldScript.parentNode.replaceChild(s, oldScript);
     });
   }
+  window.__sisCopilotShow = showPanel;
 
   function status(msg) {
     showPanel('<div id="sis-copilot" style="position:fixed;top:72px;right:16px;' +
@@ -93,12 +94,14 @@
   function open(row, btn) {
     var f = courseFacts(row);
     if (!f.code) return;
+    window.__sisCopilotLastCourse = f.code;
+    window.__sisCopilotLastHtml = factsToHtml(f);
     status("Copilot is looking up " + f.code + "…");
     btn.disabled = true;
     fetch("/__copilot/enrich?course=" + encodeURIComponent(f.code), {
       method: "POST",
       headers: { "Content-Type": "text/html; charset=utf-8" },
-      body: factsToHtml(f),
+      body: window.__sisCopilotLastHtml,
       credentials: "omit",
     })
       .then(function (r) {

@@ -14,6 +14,7 @@
     POST /tips/<course> add a crowd tip      (roadmap: in-memory stub)
     GET  /health        liveness check for the proxy
 """
+import base64
 import os
 import traceback
 
@@ -201,13 +202,53 @@ def enrich():
         return _fragment(render_hardcoded())
 
     try:
-        html, code_hint = _read_enrich_input()
-        if not html.strip():
-            return "empty html", 400
-
-        sess = _active_or_latest_session()
-        if not sess:
+        action = (request.args.get("action") or "").strip().lower()
+        if action == "reset":
+            sess = _active_or_latest_session()
+            if sess:
+                delete_session(sess["session_id"])
             return _fragment(render_setup_sidebar(list_majors()))
+
+        if action == "parse":
+            body = request.get_json(force=True, silent=True) or {}
+            b64 = body.get("pdf_base64") or ""
+            if "," in b64:
+                b64 = b64.split(",", 1)[1]
+            raw_pdf = base64.b64decode(b64)
+            if len(raw_pdf) > MAX_PDF_BYTES:
+                return jsonify(error="PDF exceeds 10 MB limit."), 413
+            text = extract_pdf_text(raw_pdf)
+            parsed = parse_degree_sheet(text)
+            major_id = (body.get("major_id") or "").strip() or parsed.get("suggested_major_id") or "comp_bscs_2028"
+            if not load_major(major_id):
+                major_id = "comp_bscs_2028"
+            parsed["major_id"] = major_id
+            return jsonify(parsed)
+
+        if action == "confirm":
+            body = request.get_json(force=True, silent=True) or {}
+            major_id = (body.get("major_id") or "comp_bscs_2028").strip()
+            if not load_major(major_id):
+                major_id = "comp_bscs_2028"
+            existing_sid = request.cookies.get(SESSION_COOKIE_NAME)
+            sess = save_session(
+                taken_courses=body.get("taken_courses") or [],
+                in_progress_courses=body.get("in_progress_courses") or [],
+                student=body.get("student") or {"name": "Student"},
+                major_id=major_id,
+                session_id=existing_sid,
+            )
+            html = body.get("course_html") or ""
+            code_hint = body.get("course_code") or ""
+            if not html.strip():
+                return _fragment(render_setup_sidebar(list_majors()))
+        else:
+            html, code_hint = _read_enrich_input()
+            if not html.strip():
+                return "empty html", 400
+            sess = _active_or_latest_session()
+            if not sess:
+                return _fragment(render_setup_sidebar(list_majors()))
 
         course = parse_course(html, code_hint)
         sheet = build_degree_sheet_for_session(sess)

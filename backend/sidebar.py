@@ -11,7 +11,12 @@ TEMPLATE = _env.from_string("""
 <div id="sis-copilot" style="all:initial;position:fixed;top:72px;right:16px;z-index:2147483647;width:320px;max-height:calc(100vh - 96px);overflow:auto;box-sizing:border-box;background:#ffffff;color:#1f2933;border:1px solid #d5dbe1;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 34px 10px 14px;background:#3172ae;color:#ffffff;border-radius:10px 10px 0 0;">
     <span style="font-weight:600;font-size:13px;letter-spacing:.02em;">SIS Course Copilot</span>
-    <button type="button" onclick="var b=document.getElementById('sis-copilot-body');var h=b.style.display==='none';b.style.display=h?'block':'none';this.textContent=h?'–':'+';" style="all:unset;cursor:pointer;font-size:18px;line-height:1;padding:0 4px;color:#ffffff;" aria-label="Toggle sidebar">–</button>
+    <div style="display:flex;align-items:center;gap:8px;">
+      {% if student_name %}
+      <button type="button" onclick="var b=this;b.disabled=true;b.textContent='Loading...';fetch('/__copilot/enrich?action=reset',{method:'POST',credentials:'omit',body:'reset'}).then(function(r){return r.text();}).then(function(frag){if(window.__sisCopilotShow){window.__sisCopilotShow(frag);}});" style="all:unset;cursor:pointer;font-size:11px;color:#e0eefb;text-decoration:underline;white-space:nowrap;">Change sheet</button>
+      {% endif %}
+      <button type="button" onclick="var b=document.getElementById('sis-copilot-body');var h=b.style.display==='none';b.style.display=h?'block':'none';this.textContent=h?'–':'+';" style="all:unset;cursor:pointer;font-size:18px;line-height:1;padding:0 4px;color:#ffffff;" aria-label="Toggle sidebar">–</button>
+    </div>
   </div>
   <div id="sis-copilot-body" style="padding:12px 14px;">
     <div style="font-size:12px;color:#5f6b7a;">{{ c.code or "Course" }}</div>
@@ -64,11 +69,8 @@ TEMPLATE = _env.from_string("""
       {% else %}<div style="font-size:13px;color:#5f6b7a;">No tips yet.</div>{% endfor %}
     </div>
 
-    <div style="margin-top:12px;padding-top:8px;border-top:1px solid #e4e7eb;font-size:11px;color:#7b8794;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;">
-      <span>Unofficial — confirm with your advisor. This tool never registers you for anything.</span>
-      {% if student_name %}
-      <button type="button" onclick="var btn=this;btn.disabled=true;btn.textContent='Loading...';fetch('http://localhost:5000/api/session',{method:'DELETE',credentials:'include'}).then(function(){return fetch('http://localhost:5000/enrich',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({html:'<html><body></body></html>'})});}).then(function(r){return r.text();}).then(function(frag){var cur=document.getElementById('sis-copilot');if(cur&&frag.indexOf('sis-copilot')!==-1){var h=document.createElement('div');h.innerHTML=frag;var p=h.querySelector('#sis-copilot');if(p){cur.replaceWith(p);p.querySelectorAll('script').forEach(function(os){var s=document.createElement('script');s.textContent=os.textContent;os.parentNode.replaceChild(s,os);});}}});" style="all:unset;cursor:pointer;color:#3172ae;text-decoration:underline;white-space:nowrap;flex-shrink:0;">Change sheet</button>
-      {% endif %}
+    <div style="margin-top:12px;padding-top:8px;border-top:1px solid #e4e7eb;font-size:11px;color:#7b8794;">
+      Unofficial — confirm with your advisor. This tool never registers you for anything.
     </div>
   </div>
 </div>
@@ -123,7 +125,6 @@ SETUP_TEMPLATE = _env.from_string("""
   </div>
   <script>
   (function(){
-    var API = "http://localhost:5000";
     var st = { student: { name: "Student" }, taken: [], ip: [], majorId: "comp_bscs_2028" };
     function el(id){ return document.getElementById(id); }
     function renderChips(boxId, countId, arr){
@@ -151,22 +152,28 @@ SETUP_TEMPLATE = _env.from_string("""
       if (!f){ el("sc-parse-status").textContent = "Select a PDF first."; return; }
       el("sc-parse-btn").disabled = true;
       el("sc-parse-status").textContent = "Parsing with LLMProxy...";
-      var fd = new FormData();
-      fd.append("file", f);
-      fd.append("major_id", el("sc-major").value);
-      fetch(API + "/api/session/parse", { method: "POST", body: fd, credentials: "include" })
-        .then(function(r){ return r.json().then(function(d){ if(!r.ok) throw new Error(d.error||"Parse failed"); return d; }); })
-        .then(function(d){
-          st.student = d.student || { name: "Student" };
-          st.taken = d.taken_courses || [];
-          st.ip = d.in_progress_courses || [];
-          st.majorId = d.major_id || el("sc-major").value;
-          el("sc-step1").style.display = "none";
-          el("sc-step2").style.display = "block";
-          renderAll();
+      var reader = new FileReader();
+      reader.onload = function(){
+        fetch("/__copilot/enrich?action=parse", {
+          method: "POST",
+          credentials: "omit",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pdf_base64: reader.result, major_id: el("sc-major").value })
         })
-        .catch(function(e){ el("sc-parse-status").textContent = "Error: " + e.message; })
-        .finally(function(){ el("sc-parse-btn").disabled = false; });
+          .then(function(r){ return r.json().then(function(d){ if(!r.ok) throw new Error(d.error||"Parse failed"); return d; }); })
+          .then(function(d){
+            st.student = d.student || { name: "Student" };
+            st.taken = d.taken_courses || [];
+            st.ip = d.in_progress_courses || [];
+            st.majorId = d.major_id || el("sc-major").value;
+            el("sc-step1").style.display = "none";
+            el("sc-step2").style.display = "block";
+            renderAll();
+          })
+          .catch(function(e){ el("sc-parse-status").textContent = "Error: " + e.message; })
+          .finally(function(){ el("sc-parse-btn").disabled = false; });
+      };
+      reader.readAsDataURL(f);
     };
     el("sc-add-taken-btn").onclick = function(){
       var v = el("sc-add-taken").value.trim().toUpperCase();
@@ -179,28 +186,26 @@ SETUP_TEMPLATE = _env.from_string("""
     el("sc-confirm-btn").onclick = function(){
       el("sc-confirm-btn").disabled = true;
       el("sc-confirm-status").textContent = "Saving...";
-      fetch(API + "/api/session/confirm", {
+      fetch("/__copilot/enrich?action=confirm", {
         method: "POST",
-        credentials: "include",
+        credentials: "omit",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           student: st.student,
           major_id: st.majorId,
           taken_courses: st.taken.map(function(c){ return typeof c === "string" ? c : c.code; }),
-          in_progress_courses: st.ip.map(function(c){ return typeof c === "string" ? c : c.code; })
+          in_progress_courses: st.ip.map(function(c){ return typeof c === "string" ? c : c.code; }),
+          course_html: window.__sisCopilotLastHtml || "<html><body><h1>Course</h1></body></html>",
+          course_code: window.__sisCopilotLastCourse || ""
         })
       })
-      .then(function(r){ if(!r.ok) throw new Error("Save failed"); return fetch(API + "/enrich", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ html: document.documentElement.outerHTML })
-      }); })
       .then(function(r){ return r.text(); })
       .then(function(frag){
-        var cur = document.getElementById("sis-copilot");
-        if (cur && frag.indexOf("sis-copilot") !== -1) { cur.outerHTML = frag; }
-        else { location.reload(); }
+        if (window.__sisCopilotShow && frag.indexOf("sis-copilot") !== -1) {
+          window.__sisCopilotShow(frag);
+        } else {
+          location.reload();
+        }
       })
       .catch(function(e){ el("sc-confirm-status").textContent = "Error: " + e.message; el("sc-confirm-btn").disabled = false; });
     };
