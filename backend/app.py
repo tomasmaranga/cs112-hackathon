@@ -33,7 +33,6 @@ from sessions import (
 )
 from sheet_parser import extract_pdf_text, parse_degree_sheet
 from sidebar import render_hardcoded, render_setup_sidebar, render_sidebar
-from upload_ui import UPLOAD_HTML
 
 # Person C's real implementations replace the stubs as soon as they exist.
 try:
@@ -94,12 +93,6 @@ def _read_enrich_input():
         return body.get("html") or "", body.get("course_code") or ""
     html = request.get_data(cache=False, as_text=True)
     return html, request.args.get("course", "")
-
-
-@app.get("/")
-@app.get("/upload")
-def upload_page():
-    return _fragment(UPLOAD_HTML)
 
 
 @app.get("/api/majors")

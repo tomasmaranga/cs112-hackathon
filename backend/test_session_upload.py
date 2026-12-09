@@ -49,11 +49,7 @@ class SessionUploadTests(unittest.TestCase):
         self.assertNotIn("CS 170", taken_codes)
         self.assertEqual(parsed["suggested_major_id"], "comp_bscs_2028")
 
-    def test_upload_ui_and_session_lifecycle(self):
-        res = self.client.get("/upload")
-        self.assertEqual(res.status_code, 200)
-        self.assertIn(b"Confirm Your Courses", res.data)
-
+    def test_session_lifecycle(self):
         sess0 = self.client.get("/api/session").get_json()
         self.assertFalse(sess0["active"])
 
