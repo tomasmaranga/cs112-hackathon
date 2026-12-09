@@ -67,12 +67,15 @@
     var panel = holder.querySelector("#sis-copilot") || holder.firstElementChild;
     if (!panel) return;
     if (!panel.id) panel.id = "sis-copilot";
-    var x = document.createElement("button");
+    var x = document.createElement("span");
+    x.setAttribute("role", "button");
+    x.setAttribute("tabindex", "0");
     x.textContent = "×";
     x.title = "Close";
     x.setAttribute("style",
-      "all:unset;position:absolute;top:10px;right:10px;" +
-      "font:18px/1 sans-serif;color:#ffffff;cursor:pointer;padding:0 4px");
+      "position:absolute;top:9px;right:10px;width:22px;height:22px;" +
+      "display:flex;align-items:center;justify-content:center;" +
+      "font:18px/1 sans-serif;color:#ffffff;cursor:pointer;border-radius:4px");
     x.onclick = function () { panel.remove(); };
     panel.appendChild(x);
     document.body.appendChild(panel);

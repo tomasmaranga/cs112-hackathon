@@ -9,13 +9,13 @@ _env = Environment(autoescape=True)
 
 TEMPLATE = _env.from_string("""
 <div id="sis-copilot" style="all:initial;position:fixed;top:72px;right:16px;z-index:2147483647;width:320px;max-height:calc(100vh - 96px);overflow:auto;box-sizing:border-box;background:#ffffff;color:#1f2933;border:1px solid #d5dbe1;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 34px 10px 14px;background:#3172ae;color:#ffffff;border-radius:10px 10px 0 0;">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 36px 10px 14px;background:#3172ae;color:#ffffff;border-radius:10px 10px 0 0;min-height:40px;box-sizing:border-box;">
     <span style="font-weight:600;font-size:13px;letter-spacing:.02em;">SIS Course Copilot</span>
     <div style="display:flex;align-items:center;gap:8px;">
       {% if student_name %}
-      <button type="button" onclick="var b=this;b.disabled=true;b.textContent='Loading...';fetch('/__copilot/enrich?action=reset',{method:'POST',credentials:'omit',body:'reset'}).then(function(r){return r.text();}).then(function(frag){if(window.__sisCopilotShow){window.__sisCopilotShow(frag);}});" style="all:unset;cursor:pointer;font-size:11px;color:#e0eefb;text-decoration:underline;white-space:nowrap;">Change sheet</button>
+      <span role="button" tabindex="0" onclick="var b=this;b.style.opacity='0.6';b.textContent='Loading...';fetch('/__copilot/enrich?action=reset',{method:'POST',credentials:'omit',body:'reset'}).then(function(r){return r.text();}).then(function(frag){if(window.__sisCopilotShow){window.__sisCopilotShow(frag);}});" style="cursor:pointer;font-size:11px;font-weight:500;color:#ffffff;background:rgba(255,255,255,0.18);padding:2px 8px;border-radius:999px;white-space:nowrap;line-height:1.4;">Change sheet</span>
       {% endif %}
-      <button type="button" onclick="var b=document.getElementById('sis-copilot-body');var h=b.style.display==='none';b.style.display=h?'block':'none';this.textContent=h?'–':'+';" style="all:unset;cursor:pointer;font-size:18px;line-height:1;padding:0 4px;color:#ffffff;" aria-label="Toggle sidebar">–</button>
+      <span role="button" tabindex="0" onclick="var b=document.getElementById('sis-copilot-body');var h=b.style.display==='none';b.style.display=h?'block':'none';this.textContent=h?'–':'+';" style="cursor:pointer;font-size:18px;line-height:1;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;color:#ffffff;" aria-label="Toggle sidebar">–</span>
     </div>
   </div>
   <div id="sis-copilot-body" style="padding:12px 14px;">
@@ -78,9 +78,9 @@ TEMPLATE = _env.from_string("""
 
 SETUP_TEMPLATE = _env.from_string("""
 <div id="sis-copilot" style="all:initial;position:fixed;top:72px;right:16px;z-index:2147483647;width:340px;max-height:calc(100vh - 96px);overflow:auto;box-sizing:border-box;background:#ffffff;color:#1f2933;border:1px solid #d5dbe1;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:13px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#3172ae;color:#ffffff;border-radius:10px 10px 0 0;">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 36px 10px 14px;background:#3172ae;color:#ffffff;border-radius:10px 10px 0 0;min-height:40px;box-sizing:border-box;">
     <span style="font-weight:600;font-size:13px;letter-spacing:.02em;">SIS Course Copilot</span>
-    <button type="button" onclick="var b=document.getElementById('sis-copilot-body');var h=b.style.display==='none';b.style.display=h?'block':'none';this.textContent=h?'–':'+';" style="all:unset;cursor:pointer;font-size:18px;line-height:1;padding:0 4px;color:#ffffff;" aria-label="Toggle sidebar">–</button>
+    <span role="button" tabindex="0" onclick="var b=document.getElementById('sis-copilot-body');var h=b.style.display==='none';b.style.display=h?'block':'none';this.textContent=h?'–':'+';" style="cursor:pointer;font-size:18px;line-height:1;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;color:#ffffff;" aria-label="Toggle sidebar">–</span>
   </div>
   <div id="sis-copilot-body" style="padding:12px 14px;">
     <div id="sc-step1">
@@ -97,7 +97,7 @@ SETUP_TEMPLATE = _env.from_string("""
         {% endfor %}
       </select>
 
-      <button id="sc-parse-btn" type="button" style="width:100%;padding:8px 12px;background:#3172ae;color:#fff;border:none;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer;">Parse Degree Sheet</button>
+      <div id="sc-parse-btn" role="button" tabindex="0" style="width:100%;box-sizing:border-box;text-align:center;padding:8px 12px;background:#3172ae;color:#fff;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer;">Parse Degree Sheet</div>
       <div id="sc-parse-status" style="font-size:12px;color:#5f6b7a;margin-top:6px;"></div>
     </div>
 
@@ -106,20 +106,20 @@ SETUP_TEMPLATE = _env.from_string("""
       <div style="font-size:12px;color:#5f6b7a;margin-bottom:8px;">Remove any mistakes or add missing courses before saving.</div>
 
       <div style="font-size:11px;font-weight:600;color:#5f6b7a;margin-bottom:4px;">TAKEN (<span id="sc-taken-n">0</span>)</div>
-      <div id="sc-taken-list" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;"></div>
-      <div style="display:flex;gap:4px;margin-bottom:10px;">
-        <input id="sc-add-taken" type="text" placeholder="e.g. CS 15" style="flex:1;padding:4px 6px;border:1px solid #cbd2d9;border-radius:5px;font-size:12px;" />
-        <button id="sc-add-taken-btn" type="button" style="padding:4px 8px;background:#e4e7eb;color:#1f2933;border:none;border-radius:5px;font-size:12px;cursor:pointer;">Add</button>
+      <div id="sc-taken-list" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;"></div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <input id="sc-add-taken" type="text" placeholder="e.g. CS 15" style="flex:1;padding:5px 8px;border:1px solid #cbd2d9;border-radius:5px;font-size:12px;" />
+        <div id="sc-add-taken-btn" role="button" tabindex="0" style="padding:5px 10px;background:#e4e7eb;color:#1f2933;border-radius:5px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;">Add</div>
       </div>
 
       <div style="font-size:11px;font-weight:600;color:#5f6b7a;margin-bottom:4px;">IN PROGRESS (<span id="sc-ip-n">0</span>)</div>
-      <div id="sc-ip-list" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;"></div>
-      <div style="display:flex;gap:4px;margin-bottom:12px;">
-        <input id="sc-add-ip" type="text" placeholder="e.g. CS 105" style="flex:1;padding:4px 6px;border:1px solid #cbd2d9;border-radius:5px;font-size:12px;" />
-        <button id="sc-add-ip-btn" type="button" style="padding:4px 8px;background:#e4e7eb;color:#1f2933;border:none;border-radius:5px;font-size:12px;cursor:pointer;">Add</button>
+      <div id="sc-ip-list" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;"></div>
+      <div style="display:flex;gap:6px;margin-bottom:12px;">
+        <input id="sc-add-ip" type="text" placeholder="e.g. CS 105" style="flex:1;padding:5px 8px;border:1px solid #cbd2d9;border-radius:5px;font-size:12px;" />
+        <div id="sc-add-ip-btn" role="button" tabindex="0" style="padding:5px 10px;background:#e4e7eb;color:#1f2933;border-radius:5px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;">Add</div>
       </div>
 
-      <button id="sc-confirm-btn" type="button" style="width:100%;padding:8px 12px;background:#1d6b38;color:#fff;border:none;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer;">Confirm &amp; Save Session</button>
+      <div id="sc-confirm-btn" role="button" tabindex="0" style="width:100%;box-sizing:border-box;text-align:center;padding:8px 12px;background:#1d6b38;color:#fff;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer;">Confirm &amp; Save Session</div>
       <div id="sc-confirm-status" style="font-size:12px;color:#5f6b7a;margin-top:6px;"></div>
     </div>
   </div>
@@ -127,17 +127,30 @@ SETUP_TEMPLATE = _env.from_string("""
   (function(){
     var st = { student: { name: "Student" }, taken: [], ip: [], majorId: "comp_bscs_2028" };
     function el(id){ return document.getElementById(id); }
+    function normCode(raw){
+      var m = /\b([A-Z]{2,6})[\s\-]?0*(\d+[A-Z]?)\b/.exec((raw || "").toUpperCase());
+      if (!m) return "";
+      var dept = m[1] === "COMP" ? "CS" : m[1];
+      return dept + " " + m[2];
+    }
+    function hasCode(arr, code){
+      return arr.some(function(item){
+        var c = typeof item === "string" ? item : item.code;
+        return normCode(c) === code;
+      });
+    }
     function renderChips(boxId, countId, arr){
       el(countId).textContent = arr.length;
       el(boxId).innerHTML = "";
       arr.forEach(function(item, i){
         var code = typeof item === "string" ? item : item.code;
         var chip = document.createElement("span");
-        chip.style.cssText = "display:inline-flex;align-items:center;gap:4px;padding:2px 7px;background:#f0f4f8;border:1px solid #d5dbe1;border-radius:999px;font-size:11px;";
+        chip.style.cssText = "display:inline-flex;align-items:center;gap:5px;padding:3px 8px;background:#f0f4f8;border:1px solid #d5dbe1;border-radius:999px;font-size:11px;color:#1f2933;";
         chip.textContent = code + " ";
-        var x = document.createElement("button");
-        x.type = "button"; x.textContent = "×";
-        x.style.cssText = "all:unset;cursor:pointer;color:#7b8794;font-weight:700;";
+        var x = document.createElement("span");
+        x.setAttribute("role", "button");
+        x.textContent = "×";
+        x.style.cssText = "cursor:pointer;color:#7b8794;font-weight:700;font-size:13px;line-height:1;";
         x.onclick = function(){ arr.splice(i, 1); renderAll(); };
         chip.appendChild(x);
         el(boxId).appendChild(chip);
@@ -148,9 +161,12 @@ SETUP_TEMPLATE = _env.from_string("""
       renderChips("sc-ip-list", "sc-ip-n", st.ip);
     }
     el("sc-parse-btn").onclick = function(){
+      var btn = el("sc-parse-btn");
+      if (btn.dataset.busy === "1") return;
       var f = el("sc-pdf").files[0];
       if (!f){ el("sc-parse-status").textContent = "Select a PDF first."; return; }
-      el("sc-parse-btn").disabled = true;
+      btn.dataset.busy = "1";
+      btn.style.opacity = "0.6";
       el("sc-parse-status").textContent = "Parsing with LLMProxy...";
       var reader = new FileReader();
       reader.onload = function(){
@@ -171,20 +187,39 @@ SETUP_TEMPLATE = _env.from_string("""
             renderAll();
           })
           .catch(function(e){ el("sc-parse-status").textContent = "Error: " + e.message; })
-          .finally(function(){ el("sc-parse-btn").disabled = false; });
+          .finally(function(){ btn.dataset.busy = "0"; btn.style.opacity = "1"; });
       };
       reader.readAsDataURL(f);
     };
     el("sc-add-taken-btn").onclick = function(){
-      var v = el("sc-add-taken").value.trim().toUpperCase();
-      if (v){ st.taken.push({ code: v }); el("sc-add-taken").value = ""; renderAll(); }
+      var code = normCode(el("sc-add-taken").value);
+      if (!code){ el("sc-confirm-status").textContent = "Enter a valid course code (e.g. CS 15)."; return; }
+      if (hasCode(st.taken, code) || hasCode(st.ip, code)){
+        el("sc-confirm-status").textContent = code + " is already in your list.";
+      } else {
+        st.taken.push({ code: code });
+        el("sc-confirm-status").textContent = "";
+      }
+      el("sc-add-taken").value = "";
+      renderAll();
     };
     el("sc-add-ip-btn").onclick = function(){
-      var v = el("sc-add-ip").value.trim().toUpperCase();
-      if (v){ st.ip.push({ code: v }); el("sc-add-ip").value = ""; renderAll(); }
+      var code = normCode(el("sc-add-ip").value);
+      if (!code){ el("sc-confirm-status").textContent = "Enter a valid course code (e.g. CS 105)."; return; }
+      if (hasCode(st.ip, code) || hasCode(st.taken, code)){
+        el("sc-confirm-status").textContent = code + " is already in your list.";
+      } else {
+        st.ip.push({ code: code });
+        el("sc-confirm-status").textContent = "";
+      }
+      el("sc-add-ip").value = "";
+      renderAll();
     };
     el("sc-confirm-btn").onclick = function(){
-      el("sc-confirm-btn").disabled = true;
+      var btn = el("sc-confirm-btn");
+      if (btn.dataset.busy === "1") return;
+      btn.dataset.busy = "1";
+      btn.style.opacity = "0.6";
       el("sc-confirm-status").textContent = "Saving...";
       fetch("/__copilot/enrich?action=confirm", {
         method: "POST",
@@ -207,7 +242,7 @@ SETUP_TEMPLATE = _env.from_string("""
           location.reload();
         }
       })
-      .catch(function(e){ el("sc-confirm-status").textContent = "Error: " + e.message; el("sc-confirm-btn").disabled = false; });
+      .catch(function(e){ el("sc-confirm-status").textContent = "Error: " + e.message; btn.dataset.busy = "0"; btn.style.opacity = "1"; });
     };
   })();
   </script>
