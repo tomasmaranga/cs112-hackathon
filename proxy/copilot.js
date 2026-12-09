@@ -11,8 +11,10 @@
   window.__sisCopilot = true;
 
   var BTN_STYLE =
-    "margin-left:10px;padding:1px 8px;font:600 11px sans-serif;color:#fff;" +
-    "background:#3172ae;border:0;border-radius:10px;cursor:pointer;vertical-align:middle";
+    "display:inline-flex;align-items:center;margin-left:10px;padding:3px 9px;" +
+    "font:600 11px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;color:#fff;" +
+    "background:#3172ae;border:0;border-radius:999px;cursor:pointer;" +
+    "vertical-align:middle;position:relative;top:-1px";
 
   function esc(s) {
     return String(s || "").replace(/[&<>"]/g, function (c) {
@@ -148,8 +150,9 @@
       var head = row.querySelector("a.accorion-head");
       if (!head) continue;
       row.__copilot = true;
-      var btn = document.createElement("button");
-      btn.type = "button";
+      var btn = document.createElement("span");
+      btn.setAttribute("role", "button");
+      btn.setAttribute("tabindex", "0");
       btn.textContent = "✦ Copilot";
       btn.title = "Degree fit, ratings and a summary for this course";
       btn.setAttribute("style", BTN_STYLE);
