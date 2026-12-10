@@ -4,14 +4,22 @@ import requests
 from dotenv import load_dotenv
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
+# backend/.env first, then the repo-root .env (neither overrides real env vars).
 load_dotenv(os.path.join(_HERE, ".env"))
+load_dotenv(os.path.join(os.path.dirname(_HERE), ".env"))
 
 DEFAULT_MODEL = os.environ.get("LLMPROXY_MODEL", "4o-mini")
 DEFAULT_TIMEOUT = float(os.environ.get("LLMPROXY_TIMEOUT", "25"))
+# Tufts LLMProxy endpoint; only the API key is secret.
+DEFAULT_ENDPOINT = "https://a061igc186.execute-api.us-east-1.amazonaws.com/prod"
+
+
+def _endpoint():
+    return (os.environ.get("LLMPROXY_ENDPOINT") or DEFAULT_ENDPOINT).strip()
 
 
 def is_configured():
-    return bool(os.environ.get("LLMPROXY_API_KEY") and os.environ.get("LLMPROXY_ENDPOINT"))
+    return bool(os.environ.get("LLMPROXY_API_KEY") and _endpoint())
 
 
 def generate(
@@ -47,7 +55,7 @@ def generate(
     except ImportError:
         pass
 
-    endpoint = (os.environ.get("LLMPROXY_ENDPOINT") or "").strip()
+    endpoint = _endpoint()
     api_key = (os.environ.get("LLMPROXY_API_KEY") or "").strip()
     if not endpoint or not api_key:
         raise RuntimeError("LLMPROXY_ENDPOINT and LLMPROXY_API_KEY must be set")
