@@ -11,8 +11,10 @@
   window.__sisCopilot = true;
 
   var BTN_STYLE =
-    "margin-left:10px;padding:1px 8px;font:600 11px sans-serif;color:#fff;" +
-    "background:#3172ae;border:0;border-radius:10px;cursor:pointer;vertical-align:middle";
+    "display:inline-flex;align-items:center;margin-left:10px;padding:3px 9px;" +
+    "font:600 11px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;color:#fff;" +
+    "background:#3172ae;border:0;border-radius:999px;cursor:pointer;" +
+    "vertical-align:middle;position:relative;top:-1px";
 
   function esc(s) {
     return String(s || "").replace(/[&<>"]/g, function (c) {
@@ -59,6 +61,19 @@
       "</table><h3>Description</h3><p>" + esc(f.desc) + "</p></body></html>";
   }
 
+  function getCookieSession() {
+    var m = /(?:^|;\s*)copilot_session=([^;]+)/.exec(document.cookie || "");
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+  function setCookieSession(sid) {
+    if (!sid) return;
+    document.cookie = "copilot_session=" + encodeURIComponent(sid) + "; path=/; max-age=2592000; SameSite=Lax";
+  }
+  function clearCookieSession() {
+    document.cookie = "copilot_session=; path=/; max-age=0; SameSite=Lax";
+  }
+  window.__sisCopilotSession = { get: getCookieSession, set: setCookieSession, clear: clearCookieSession };
+
   function showPanel(html) {
     var old = document.getElementById("sis-copilot");
     if (old) old.remove();
@@ -67,16 +82,28 @@
     var panel = holder.querySelector("#sis-copilot") || holder.firstElementChild;
     if (!panel) return;
     if (!panel.id) panel.id = "sis-copilot";
-    var x = document.createElement("button");
+    var sid = panel.getAttribute("data-session-id");
+    if (sid) setCookieSession(sid);
+    if (panel.getAttribute("data-reset") === "1") clearCookieSession();
+    var x = document.createElement("span");
+    x.setAttribute("role", "button");
+    x.setAttribute("tabindex", "0");
     x.textContent = "×";
     x.title = "Close";
     x.setAttribute("style",
-      "position:absolute;top:4px;right:8px;border:0;background:none;" +
-      "font:18px sans-serif;color:#7b8794;cursor:pointer");
+      "position:absolute;top:9px;right:10px;width:22px;height:22px;" +
+      "display:flex;align-items:center;justify-content:center;" +
+      "font:18px/1 sans-serif;color:#ffffff;cursor:pointer;border-radius:4px");
     x.onclick = function () { panel.remove(); };
     panel.appendChild(x);
     document.body.appendChild(panel);
+    panel.querySelectorAll("script").forEach(function (oldScript) {
+      var s = document.createElement("script");
+      s.textContent = oldScript.textContent;
+      oldScript.parentNode.replaceChild(s, oldScript);
+    });
   }
+  window.__sisCopilotShow = showPanel;
 
   function status(msg) {
     showPanel('<div id="sis-copilot" style="position:fixed;top:72px;right:16px;' +
@@ -88,12 +115,17 @@
   function open(row, btn) {
     var f = courseFacts(row);
     if (!f.code) return;
+    window.__sisCopilotLastCourse = f.code;
+    window.__sisCopilotLastHtml = factsToHtml(f);
     status("Copilot is looking up " + f.code + "…");
     btn.disabled = true;
-    fetch("/__copilot/enrich?course=" + encodeURIComponent(f.code), {
+    var sid = getCookieSession();
+    var url = "/__copilot/enrich?course=" + encodeURIComponent(f.code) +
+      "&session_id=" + encodeURIComponent(sid || "none");
+    fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/html; charset=utf-8" },
-      body: factsToHtml(f),
+      body: window.__sisCopilotLastHtml,
       credentials: "omit",
     })
       .then(function (r) {
@@ -118,8 +150,9 @@
       var head = row.querySelector("a.accorion-head");
       if (!head) continue;
       row.__copilot = true;
-      var btn = document.createElement("button");
-      btn.type = "button";
+      var btn = document.createElement("span");
+      btn.setAttribute("role", "button");
+      btn.setAttribute("tabindex", "0");
       btn.textContent = "✦ Copilot";
       btn.title = "Degree fit, ratings and a summary for this course";
       btn.setAttribute("style", BTN_STYLE);

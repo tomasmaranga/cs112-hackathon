@@ -1,0 +1,49 @@
+{
+  "id": "comp_ba_2028",
+  "name": "Computer Science (BA/BS Arts & Sciences) — Class of 2028",
+  "program_code": "COMP-BA",
+  "catalog_year": "FA2024",
+  "institution": "Tufts University",
+  "requirements": [
+    {
+      "category": "CS Core",
+      "needed": 5,
+      "courses": ["CS 11", "CS 15", "CS 40", "CS 105", "CS 160", "CS 170"]
+    },
+    {
+      "category": "CS Math Foundation",
+      "needed": 2,
+      "courses": ["CS 61", "MATH 61", "MATH 32", "MATH 34", "MATH 70"]
+    },
+    {
+      "category": "CS Social Context Elective",
+      "needed": 1,
+      "courses": [
+        "CS 27", "CS 28", "CS 39", "CS 55", "CS 116", "CS 120", "CS 155",
+        "CS 182", "CS 183", "CS 184", "CS 185", "CS 186", "CS 187", "CS 188"
+      ]
+    },
+    {
+      "category": "CS Electives",
+      "needed": 4,
+      "courses": ["CS 169"],
+      "rule": {
+        "dept": "CS",
+        "min_number": 16,
+        "max_number": 199,
+        "exclude": ["CS 40", "CS 61", "CS 105", "CS 160", "CS 170"]
+      }
+    }
+  ],
+  "prereqs": {
+    "CS 15": ["CS 11"],
+    "CS 40": ["CS 15"],
+    "CS 61": ["CS 11"],
+    "CS 105": ["CS 15", "CS 40"],
+    "CS 111": ["CS 40"],
+    "CS 112": ["CS 15", "CS 40"],
+    "CS 135": ["CS 15", ["MATH 70", "MATH 72"]],
+    "CS 160": ["CS 15", ["CS 61", "MATH 61"]],
+    "CS 170": ["CS 160"]
+  }
+}

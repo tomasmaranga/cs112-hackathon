@@ -6,18 +6,14 @@ Provider, in order:
 Without a key, or on any error/timeout, it falls back to a deterministic
 template so the sidebar always renders.
 """
-import json
 import os
-import urllib.request
 
-LLMPROXY_ENDPOINT = os.environ.get(
-    "LLMPROXY_ENDPOINT", "https://a061igc186.execute-api.us-east-1.amazonaws.com/prod")
-LLMPROXY_MODEL = os.environ.get("LLMPROXY_MODEL", "4o-mini")
+from llm_client import generate as llm_generate, is_configured
 
 MODEL = os.environ.get("BLURB_MODEL", "gpt-4o-mini")
 TIMEOUT_S = float(os.environ.get("BLURB_TIMEOUT", "20"))
 
-_cache = {}  # course code -> blurb; one call per course per process
+_cache = {}  # (course code, counts_toward) -> blurb
 
 
 class Blurb(str):
@@ -47,57 +43,46 @@ def _fallback(course, fit):
     return s
 
 
-def _llmproxy(system, query):
-    """Tufts LLMProxy generate() over plain HTTP (same request as their client)."""
-    body = json.dumps({
-        "model": LLMPROXY_MODEL, "system": system, "query": query,
-        "temperature": 0.4, "lastk": 0, "session_id": "SISCopilot",
-        "rag_usage": False, "options": {"websearch": False},
-    }).encode()
-    req = urllib.request.Request(LLMPROXY_ENDPOINT, data=body, method="POST", headers={
-        "x-api-key": os.environ["LLMPROXY_API_KEY"],
-        "request_type": "call",
-        "Content-Type": "application/json",
-    })
-    with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
-        res = json.loads(resp.read().decode("utf-8"))
-    text = (res.get("result") or res.get("response") or "").strip()
-    if not text:
-        raise RuntimeError(f"no result in response: {str(res)[:200]}")
-    return text
-
-
 def make_blurb(course, fit):
-    key = course.get("code") or course.get("title")
+    code = course.get("code") or course.get("title")
+    key = (code, fit.get("counts_toward"), fit.get("already_taken"), fit.get("prereqs_met"))
     if key in _cache:
         return _cache[key]
 
     blurb = None
-    system = ("You advise a Tufts student choosing courses. In exactly 2 short "
-              "sentences, say why this course does or doesn't fit them. Be concrete; "
-              "don't invent facts beyond what's given.")
-    facts = (f"Course: {course.get('code')} {course.get('title')}\n"
-             f"Description: {course.get('description') or '(none)'}\n"
-             f"Degree check: {fit}\n")
-    if os.environ.get("LLMPROXY_API_KEY"):
+    system = (
+        "You advise a Tufts student choosing courses. In exactly 2 short "
+        "sentences, say why this course does or doesn't fit them. Be concrete; "
+        "don't invent facts beyond what's given."
+    )
+    facts = (
+        f"Course: {course.get('code')} {course.get('title')}\n"
+        f"Description: {course.get('description') or '(none)'}\n"
+        f"Degree check: {fit}\n"
+    )
+    if is_configured():
         try:
-            blurb = _llmproxy(system, facts)
+            blurb = llm_generate(
+                query=facts,
+                system=system,
+                temperature=0.4,
+                timeout=TIMEOUT_S,
+            ) or None
         except Exception as e:  # never let the LLM break the sidebar
             print(f"[blurb] LLMProxy failed, using fallback: {e}")
     elif os.environ.get("OPENAI_API_KEY"):
         try:
             from openai import OpenAI
             client = OpenAI(timeout=TIMEOUT_S, max_retries=0)
-            prompt = system + "\n\n" + facts
             resp = client.chat.completions.create(
                 model=MODEL,
-                messages=[{"role": "user", "content": prompt}],
+                messages=[{"role": "user", "content": system + "\n\n" + facts}],
                 max_tokens=120,
                 temperature=0.4,
             )
             blurb = (resp.choices[0].message.content or "").strip() or None
         except Exception as e:  # never let the LLM break the sidebar
-            print(f"[blurb] LLM failed, using fallback: {e}")
+            print(f"[blurb] OpenAI failed, using fallback: {e}")
 
     blurb = _mark(blurb, True) if blurb else _mark(_fallback(course, fit), False)
     if key:

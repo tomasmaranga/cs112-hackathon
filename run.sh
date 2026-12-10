@@ -12,13 +12,14 @@ cd "$(dirname "$0")"
 [ "${1:-}" = "--pull" ] && git pull --ff-only
 
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
+if [ -f backend/.env ]; then set -a; . ./backend/.env; set +a; fi
 if [ -z "${LLMPROXY_API_KEY:-}" ] && [ -z "${OPENAI_API_KEY:-}" ]; then
   echo "!! No LLMPROXY_API_KEY / OPENAI_API_KEY: blurbs will use the template, not the AI."
 fi
 
-# Pick a Python that has Flask + BeautifulSoup (conda's `python`, or python3).
+# Pick a Python that has Flask + BeautifulSoup (backend/.venv, conda's python, or python3).
 PY=""
-for c in python python3; do
+for c in "$PWD/backend/.venv/bin/python" python python3; do
   if command -v "$c" >/dev/null && "$c" -c "import flask, bs4" 2>/dev/null; then PY=$c; break; fi
 done
 if [ -z "$PY" ]; then
@@ -35,8 +36,13 @@ echo "== building proxy"
 
 # Free the ports if an old run is still around.
 for port in 5000 9099; do
-  pid=$(fuser "$port"/tcp 2>/dev/null | tr -d ' ')
-  [ -n "$pid" ] && { echo "== stopping old process on :$port"; kill "$pid" 2>/dev/null; sleep 0.5; }
+  pid=""
+  if command -v fuser >/dev/null 2>&1; then
+    pid=$(fuser "$port"/tcp 2>/dev/null | tr -d ' ')
+  elif command -v lsof >/dev/null 2>&1; then
+    pid=$(lsof -ti :"$port" 2>/dev/null | tr '\n' ' ')
+  fi
+  [ -n "$pid" ] && { echo "== stopping old process on :$port"; kill $pid 2>/dev/null; sleep 0.5; }
 done
 
 cleanup() { echo; echo "== stopping"; kill "${BACK:-}" "${PROXY:-}" 2>/dev/null; wait 2>/dev/null; }
@@ -47,11 +53,11 @@ echo "== starting backend ($PY)"
 BACK=$!
 
 for i in $(seq 1 30); do
-  curl -sf localhost:5000/health >/dev/null 2>&1 && break
+  curl -sf --noproxy '*' http://127.0.0.1:5000/health >/dev/null 2>&1 && break
   kill -0 "$BACK" 2>/dev/null || { echo "Backend died on startup"; exit 1; }
   sleep 0.5
 done
-curl -sf localhost:5000/health >/dev/null || { echo "Backend never came up"; exit 1; }
+curl -sf --noproxy '*' http://127.0.0.1:5000/health >/dev/null || { echo "Backend never came up"; exit 1; }
 echo "== backend OK"
 
 echo "== starting proxy on :9099  (Firefox: HTTP+HTTPS proxy localhost:9099)"

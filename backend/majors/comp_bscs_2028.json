@@ -1,0 +1,123 @@
+{
+  "id": "comp_bscs_2028",
+  "name": "Computer Science (BSCS) — Class of 2028",
+  "program_code": "COMP-BSCS",
+  "catalog_year": "FA2024",
+  "institution": "Tufts University",
+  "requirements": [
+    {
+      "category": "CS Core",
+      "needed": 8,
+      "courses": ["CS 11", "CS 15", "CS 40", "CS 105", "CS 160", "CS 170", "CS 97", "CS 98"]
+    },
+    {
+      "category": "CS Systems Electives",
+      "needed": 2,
+      "courses": [
+        "ES 4", "EE 14", "EE 20", "CS 45", "CS 107", "CS 111", "CS 112",
+        "CS 114", "CS 116", "CS 117", "CS 118", "CS 119", "CS 120", "CS 121",
+        "CS 122", "CS 124", "CS 140", "CS 146", "CS 147"
+      ]
+    },
+    {
+      "category": "CS Social Context Elective",
+      "needed": 1,
+      "courses": [
+        "CS 27", "CS 28", "CS 39", "CS 55", "CS 116", "CS 120", "CS 155",
+        "CS 182", "CS 183", "CS 184", "CS 185", "CS 186", "CS 187", "CS 188"
+      ]
+    },
+    {
+      "category": "CS Electives (Upper-Level)",
+      "needed": 2,
+      "courses": ["CS 169"],
+      "rule": {
+        "dept": "CS",
+        "min_number": 100,
+        "max_number": 179,
+        "exclude": ["CS 153", "CS 154", "CS 155"]
+      }
+    },
+    {
+      "category": "CS Elective (General)",
+      "needed": 1,
+      "courses": ["CS 169"],
+      "rule": {
+        "dept": "CS",
+        "min_number": 16,
+        "max_number": 199,
+        "exclude": [
+          "CS 53", "CS 54", "CS 55", "CS 61", "CS 97", "CS 98", "CS 99",
+          "CS 153", "CS 154", "CS 155",
+          "CS 182", "CS 183", "CS 184", "CS 185", "CS 186", "CS 187", "CS 188"
+        ]
+      }
+    },
+    {
+      "category": "CS or Math Elective",
+      "needed": 1,
+      "courses": [
+        "CS 169", "MATH 42", "MATH 51", "MATH 63", "MATH 70", "MATH 87",
+        "MATH 123", "MATH 125", "MATH 126", "MATH 133", "MATH 135", "MATH 136",
+        "MATH 145", "MATH 146", "MATH 155", "MATH 156", "MATH 165", "MATH 166"
+      ],
+      "rule": {
+        "dept": "CS",
+        "min_number": 16,
+        "max_number": 179,
+        "exclude": ["CS 53", "CS 54", "CS 55", "CS 61", "CS 93", "CS 94", "CS 95", "CS 96", "CS 97", "CS 98", "CS 99", "CS 153", "CS 154", "CS 155"]
+      }
+    },
+    {
+      "category": "Math Core (BSCS)",
+      "needed": 5,
+      "courses": ["MATH 32", "MATH 34", "MATH 42", "CS 61", "MATH 61", "MATH 70"]
+    },
+    {
+      "category": "Natural Science (Lab)",
+      "needed": 2,
+      "courses": ["CHEM 1", "PHY 11", "BIO 13", "BIO 14"]
+    },
+    {
+      "category": "Natural Science / Math Elective",
+      "needed": 1,
+      "courses": ["CHEM 2", "PHY 12", "BIO 14"]
+    },
+    {
+      "category": "Prob & Stat Elective",
+      "needed": 1,
+      "courses": ["MATH 166", "MATH 165", "ES 56", "EE 24", "EE 104", "BME 141", "PHY 153"]
+    },
+    {
+      "category": "SoE Intro & Writing",
+      "needed": 4,
+      "courses": ["EN 1", "ENG 1", "ENG 2", "EM 52", "PHIL 24", "EM 54", "PHIL 57"]
+    }
+  ],
+  "prereqs": {
+    "CS 15": ["CS 11"],
+    "CS 40": ["CS 15"],
+    "CS 61": ["CS 11"],
+    "CS 97": ["CS 40", "CS 160"],
+    "CS 98": ["CS 97"],
+    "CS 105": ["CS 15", "CS 40"],
+    "CS 111": ["CS 40"],
+    "CS 112": ["CS 15", "CS 40"],
+    "CS 115": ["CS 15"],
+    "CS 116": ["CS 40"],
+    "CS 117": ["CS 40", "CS 112"],
+    "CS 120": ["CS 15"],
+    "CS 121": ["CS 40"],
+    "CS 135": ["CS 15", ["MATH 70", "MATH 72"]],
+    "CS 138": ["CS 15"],
+    "CS 160": ["CS 15", ["CS 61", "MATH 61"]],
+    "CS 166": ["CS 160"],
+    "CS 170": ["CS 160"],
+    "MATH 34": ["MATH 32"],
+    "MATH 42": ["MATH 34"],
+    "MATH 70": ["MATH 34"],
+    "MATH 145": ["MATH 42", "MATH 70"],
+    "MATH 165": ["MATH 34"],
+    "MATH 166": ["MATH 165"]
+  }
+}

@@ -9,3 +9,4 @@ __pycache__/
 backend/samples/sis*.html
 backend/samples/results_*
 .env
+backend/.env

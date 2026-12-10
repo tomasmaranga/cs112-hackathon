@@ -239,3 +239,20 @@ def recommend(current_schedule=None, sheet=None, rating_fn=None, limit=5):
     for item in candidates:
         item.pop("_sort_key", None)
     return candidates[:max(0, int(limit))]
+
+
+def summarize_requirements(sheet=None):
+    """Return per-category progress [{category, needed, satisfied_count, left}]."""
+    sheet = sheet if sheet is not None else load_degree_sheet()
+    taken_set = {normalize_course_code(c) for c in sheet.get("taken_courses") or [] if normalize_course_code(c)}
+    summary = []
+    for req in sheet.get("requirements") or []:
+        needed = int(req.get("needed", 0))
+        satisfied = sum(1 for c in taken_set if _matches_requirement(c, req))
+        summary.append({
+            "category": req.get("category") or "Requirement",
+            "needed": needed,
+            "satisfied_count": satisfied,
+            "left": max(0, needed - satisfied),
+        })
+    return summary
