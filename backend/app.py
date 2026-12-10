@@ -27,11 +27,11 @@ from sessions import (
     SESSION_COOKIE_NAME,
     build_degree_sheet_for_session,
     delete_session,
-    get_latest_session,
     get_session,
     save_session,
 )
 from sheet_parser import extract_pdf_text, parse_degree_sheet
+from seats import course_pulse, ingest as ingest_seats
 from sidebar import render_hardcoded, render_setup_sidebar, render_sidebar
 
 # Person C's real implementations replace the stubs as soon as they exist.
@@ -68,23 +68,26 @@ def _fragment(html):
     return Response(html, content_type="text/html; charset=utf-8")
 
 
+def _request_session_id():
+    """The caller's own session id, or None. Never falls back to anyone else's.
+
+    The C proxy forwards no cookies, so copilot.js passes `session_id` in the
+    query (`none` when the browser has no session); it wins over the cookie.
+    """
+    req_sid = request.args.get("session_id")
+    if req_sid is not None:
+        return None if req_sid in ("", "none") else req_sid
+    return request.cookies.get(SESSION_COOKIE_NAME) or None
+
+
 def _active_session():
-    sid = request.cookies.get(SESSION_COOKIE_NAME) or request.args.get("session_id")
+    sid = _request_session_id()
     return get_session(sid) if sid else None
 
 
 def _active_sheet():
-    sess = _active_session() or get_latest_session()
+    sess = _active_session()
     return build_degree_sheet_for_session(sess) if sess else None
-
-
-def _active_or_latest_session():
-    req_sid = request.args.get("session_id")
-    if req_sid is not None:
-        if not req_sid or req_sid == "none":
-            return None
-        return get_session(req_sid)
-    return _active_session() or get_latest_session()
 
 
 def _read_enrich_input():
@@ -110,13 +113,9 @@ def api_get_session():
 
 @app.delete("/api/session")
 def api_delete_session():
-    sid = request.cookies.get(SESSION_COOKIE_NAME)
+    sid = _request_session_id()
     if sid:
         delete_session(sid)
-    else:
-        latest = get_latest_session()
-        if latest:
-            delete_session(latest["session_id"])
     resp = make_response(jsonify({"ok": True}))
     resp.delete_cookie(SESSION_COOKIE_NAME)
     return resp
@@ -155,7 +154,7 @@ def api_confirm_session():
     if not load_major(major_id):
         return jsonify(error=f"Unknown major_id: {major_id}"), 400
 
-    existing_sid = request.cookies.get(SESSION_COOKIE_NAME)
+    existing_sid = _request_session_id()
     sess = save_session(
         taken_courses=taken,
         in_progress_courses=body.get("in_progress_courses") or [],
@@ -202,10 +201,19 @@ def enrich():
     try:
         action = (request.args.get("action") or "").strip().lower()
         if action == "reset":
-            sess = _active_or_latest_session()
-            if sess:
-                delete_session(sess["session_id"])
+            sid = _request_session_id()
+            if sid:
+                delete_session(sid)
             return _fragment(render_setup_sidebar(list_majors(), reset=True))
+
+        if action == "observe":
+            # copilot.js forwards a slim copy of each SIS search result here.
+            body = request.get_json(force=True, silent=True) or {}
+            sections = body.get("sections") if isinstance(body, dict) else None
+            if not isinstance(sections, list):
+                return "need {\"sections\": [...]}", 400
+            n = ingest_seats(request.args.get("term") or body.get("term"), sections[:2000])
+            return Response(f"ok {n}", content_type="text/plain")
 
         if action == "parse":
             body = request.get_json(force=True, silent=True) or {}
@@ -228,7 +236,7 @@ def enrich():
             major_id = (body.get("major_id") or "comp_bscs_2028").strip()
             if not load_major(major_id):
                 major_id = "comp_bscs_2028"
-            existing_sid = request.cookies.get(SESSION_COOKIE_NAME)
+            existing_sid = _request_session_id()
             sess = save_session(
                 taken_courses=body.get("taken_courses") or [],
                 in_progress_courses=body.get("in_progress_courses") or [],
@@ -244,7 +252,7 @@ def enrich():
             html, code_hint = _read_enrich_input()
             if not html.strip():
                 return "empty html", 400
-            sess = _active_or_latest_session()
+            sess = _active_session()
             if not sess:
                 return _fragment(render_setup_sidebar(list_majors()))
 
@@ -266,7 +274,13 @@ def enrich():
         blurb = make_blurb(course, fit)
         tips = TIPS.get(course["code"], [])
         student_name = (sess.get("student") or {}).get("name")
-        return _fragment(render_sidebar(course, fit, rating, blurb, tips, student_name=student_name, session_id=sess.get("session_id")))
+        pulse = None
+        try:
+            pulse = course_pulse(course["code"], term=request.args.get("term") or None)
+        except Exception:
+            traceback.print_exc()
+        return _fragment(render_sidebar(course, fit, rating, blurb, tips, student_name=student_name,
+                                        session_id=sess.get("session_id"), pulse=pulse))
     except Exception:
         traceback.print_exc()
         return "enrich failed", 500

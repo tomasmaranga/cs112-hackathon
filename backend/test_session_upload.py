@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import app as backend_app
+import sessions
 from majors_catalog import list_majors, load_major
 from sheet_parser import parse_degree_sheet
 
@@ -88,8 +89,9 @@ class SessionUploadTests(unittest.TestCase):
         self.assertIn(b"Upload Degree Sheet", res.data)
         self.assertIn(b"Confirm Your Courses", res.data)
 
-    def test_enrich_uses_latest_session_without_cookie(self):
-        self.client.post(
+    def _confirm_other_user(self):
+        other = backend_app.app.test_client()
+        res = other.post(
             "/api/session/confirm",
             json={
                 "student": {"name": "Brandon"},
@@ -98,18 +100,42 @@ class SessionUploadTests(unittest.TestCase):
                 "in_progress_courses": [],
             },
         )
-        # Simulate C proxy calling /enrich with no cookies
+        return res.get_json()["session"]["session_id"]
+
+    def test_enrich_never_uses_another_users_session(self):
+        other_sid = self._confirm_other_user()
         anon = backend_app.app.test_client()
         html = "<html><body><h1>CS 40 Machine Structure</h1></body></html>"
+
+        # No cookie and no session_id: setup form, not Brandon's sheet.
         res = anon.post("/enrich?course=CS+40", data=html, content_type="text/html")
         self.assertEqual(res.status_code, 200)
+        self.assertIn(b"Upload Degree Sheet", res.data)
+        self.assertNotIn(b"Brandon", res.data)
+
+        # session_id=none (what copilot.js sends for a new browser): same.
+        res = anon.post("/enrich?course=CS+40&session_id=none", data=html, content_type="text/html")
+        self.assertIn(b"Upload Degree Sheet", res.data)
+
+        # Passing your own session_id (as copilot.js does) uses that session.
+        res = anon.post(f"/enrich?course=CS+40&session_id={other_sid}", data=html, content_type="text/html")
         self.assertIn(b"CS Core", res.data)
 
-        # A browser with no copilot_session cookie (session_id=none) gets the setup form
-        new_browser = anon.post("/enrich?course=CS+40&session_id=none", data=html, content_type="text/html")
-        self.assertEqual(new_browser.status_code, 200)
-        self.assertIn(b"Upload Degree Sheet", new_browser.data)
+    def test_reset_without_session_deletes_nothing(self):
+        other_sid = self._confirm_other_user()
+        anon = backend_app.app.test_client()
 
+        anon.delete("/api/session")
+        anon.post("/enrich?action=reset&session_id=none", data="", content_type="text/html")
+        anon.post("/enrich?action=reset", data="", content_type="text/html")
+
+        self.assertIsNotNone(sessions.get_session(other_sid, db_path=self.db_path))
+
+    def test_session_endpoints_ignore_other_users(self):
+        self._confirm_other_user()
+        anon = backend_app.app.test_client()
+        self.assertFalse(anon.get("/api/session").get_json()["active"])
+        self.assertEqual(anon.get("/api/session/summary").status_code, 404)
 
 if __name__ == "__main__":
     unittest.main()

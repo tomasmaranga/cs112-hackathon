@@ -121,7 +121,8 @@
     btn.disabled = true;
     var sid = getCookieSession();
     var url = "/__copilot/enrich?course=" + encodeURIComponent(f.code) +
-      "&session_id=" + encodeURIComponent(sid || "none");
+      "&session_id=" + encodeURIComponent(sid || "none") +
+      (currentTerm() ? "&term=" + currentTerm() : "");
     fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/html; charset=utf-8" },
@@ -166,6 +167,68 @@
       head.appendChild(btn);
     }
   }
+
+  // ---- Seat Pulse: forward a slim copy of every SIS search result ----------
+  // SIS loads results as JSONP through jQuery (IScript_getSearchresultsAll3).
+  // We wrap jQuery.ajax, and when that call succeeds we post just the section
+  // statuses to the backend, which keeps a history of Open/Waitlist/Closed.
+  function currentTerm() {
+    var m = /\/term\/(\d{4})/.exec(location.hash || "");
+    return m ? m[1] : "";
+  }
+  function slimSections(data) {
+    var out = [];
+    ((data && data.searchResults) || []).forEach(function (c) {
+      var code = normCode(c.course_num || "");
+      (c.sections || []).forEach(function (s) {
+        (s.components || []).forEach(function (k) {
+          var loc = (k.locations || [])[0] || {};
+          out.push({ class_num: String(k.class_num || ""), course: code,
+                     section: k.section_num || "", component: k.component || "",
+                     status: k.status || "", instructor: loc.instructor || "" });
+        });
+      });
+    });
+    return out;
+  }
+  function observe(data, term) {
+    var sections = slimSections(data);
+    if (!sections.length || !term) return;
+    fetch("/__copilot/enrich?action=observe&term=" + encodeURIComponent(term), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ term: term, sections: sections }),
+      credentials: "omit",
+    }).catch(function () {});
+  }
+  // SIS keeps its own jQuery copy as window.a_$ (the search uses
+  // a_$.getJSON), so wrap that one and window.jQuery if they differ.
+  function hookJquery(tries) {
+    var found = false;
+    [window.a_$, window.jQuery].forEach(function (jq) {
+      if (jq && jq.ajax) { found = true; hookOne(jq); }
+    });
+    if (!found && tries > 0) setTimeout(function () { hookJquery(tries - 1); }, 250);
+  }
+  function hookOne(jq) {
+    if (jq.ajax.__copilotHooked) return;
+    var orig = jq.ajax;
+    var wrapped = function (url, opts) {
+      var o = typeof url === "object" ? url : (opts || {});
+      var u = typeof url === "string" ? url : (o.url || "");
+      var xhr = orig.apply(this, arguments);
+      if (u.indexOf("getSearchresultsAll3") >= 0 && xhr && xhr.done) {
+        var d = o.data || {};
+        var term = (typeof d === "object" && d.term) ||
+          ((/[?&]term=(\d{4})/.exec(typeof d === "string" ? d : u) || [])[1]) || currentTerm();
+        xhr.done(function (data) { observe(data, String(term || "")); });
+      }
+      return xhr;
+    };
+    wrapped.__copilotHooked = true;
+    jq.ajax = wrapped;
+  }
+  hookJquery(40);
 
   var pending = false;
   new MutationObserver(function () {
