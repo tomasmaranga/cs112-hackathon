@@ -48,6 +48,9 @@ done
 cleanup() { echo; echo "== stopping"; kill "${BACK:-}" "${PROXY:-}" 2>/dev/null; wait 2>/dev/null; }
 trap cleanup EXIT INT TERM
 
+echo "== loading Seat Pulse demo history"
+(cd backend && "$PY" seats.py seed) || echo "!! Seat Pulse seed failed (sidebar still works)"
+
 echo "== starting backend ($PY)"
 (cd backend && exec "$PY" app.py) &
 BACK=$!

@@ -201,12 +201,16 @@
       credentials: "omit",
     }).catch(function () {});
   }
+  // SIS keeps its own jQuery copy as window.a_$ (the search uses
+  // a_$.getJSON), so wrap that one and window.jQuery if they differ.
   function hookJquery(tries) {
-    var jq = window.jQuery;
-    if (!jq || !jq.ajax) {
-      if (tries > 0) setTimeout(function () { hookJquery(tries - 1); }, 250);
-      return;
-    }
+    var found = false;
+    [window.a_$, window.jQuery].forEach(function (jq) {
+      if (jq && jq.ajax) { found = true; hookOne(jq); }
+    });
+    if (!found && tries > 0) setTimeout(function () { hookJquery(tries - 1); }, 250);
+  }
+  function hookOne(jq) {
     if (jq.ajax.__copilotHooked) return;
     var orig = jq.ajax;
     var wrapped = function (url, opts) {
