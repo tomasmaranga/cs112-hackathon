@@ -107,15 +107,6 @@ def get_session(session_id, db_path=None):
     }
 
 
-def get_latest_session(db_path=None):
-    """Return the most recently updated session (used when proxy calls /enrich without cookies)."""
-    with _connect(db_path) as conn:
-        row = conn.execute(
-            "SELECT session_id FROM sessions ORDER BY updated_at DESC LIMIT 1"
-        ).fetchone()
-    return get_session(row[0], db_path=db_path) if row else None
-
-
 def delete_session(session_id, db_path=None):
     """Remove a session from SQLite."""
     if not session_id:
