@@ -15,7 +15,12 @@ DEFAULT_ENDPOINT = "https://a061igc186.execute-api.us-east-1.amazonaws.com/prod"
 
 
 def _endpoint():
-    return (os.environ.get("LLMPROXY_ENDPOINT") or DEFAULT_ENDPOINT).strip()
+    url = (os.environ.get("LLMPROXY_ENDPOINT") or "").strip()
+    if url and not url.startswith(("http://", "https://")):
+        # Usually the API key pasted into the wrong variable; never echo it.
+        print("[llm] LLMPROXY_ENDPOINT is not a URL; using the default Tufts endpoint")
+        url = ""
+    return url or DEFAULT_ENDPOINT
 
 
 def is_configured():
