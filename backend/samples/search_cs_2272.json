@@ -1,0 +1,96 @@
+{
+  "_note": "Trimmed IScript_getSearchresultsAll3 response (term 2272 = Spring 2027, subject CS). JSONP wrapper, cookies and personal enrollment flags removed; only fields Seat Pulse reads are kept.",
+  "searchResults": [
+    {
+      "course_num": "CS-0011", "course_title": "Programming Design and Techniques", "acad_career": "ASEU",
+      "sections": [
+        {"comp_desc": "Lecture", "components": [
+          {"class_num": "20230", "section_num": "01-LEC", "component": "Lecture", "status": "O", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Richard Townsend", "class_loc": "Joyce Cummings Center, 270",
+                          "meetings": [{"days": ["Tu", "Th"], "meet_start": "12:00PM", "meet_end": "1:15PM"}]}]}
+        ]},
+        {"comp_desc": "Laboratory", "components": [
+          {"class_num": "20234", "section_num": "LA-LAB", "component": "Laboratory", "status": "O", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Richard Townsend", "class_loc": "Joyce Cummings Center, 235",
+                          "meetings": [{"days": ["We"], "meet_start": "9:00AM", "meet_end": "10:15AM"}]}]},
+          {"class_num": "20512", "section_num": "LB-LAB", "component": "Laboratory", "status": "C", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Richard Townsend", "class_loc": "Joyce Cummings Center, 235",
+                          "meetings": [{"days": ["We"], "meet_start": "10:30AM", "meet_end": "11:45AM"}]}]},
+          {"class_num": "20235", "section_num": "LC-LAB", "component": "Laboratory", "status": "C", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Richard Townsend", "class_loc": "Joyce Cummings Center, 235",
+                          "meetings": [{"days": ["We"], "meet_start": "1:30PM", "meet_end": "2:45PM"}]}]}
+        ]}
+      ]
+    },
+    {
+      "course_num": "CS-0015", "course_title": "Data Structures", "acad_career": "ASEU",
+      "sections": [
+        {"comp_desc": "Lecture", "components": [
+          {"class_num": "20241", "section_num": "01-LEC", "component": "Lecture", "status": "O", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Mark A Sheldon", "class_loc": "Barnum Dana Complex, Room LL08",
+                          "meetings": [{"days": ["Mo", "We"], "meet_start": "10:30AM", "meet_end": "11:45AM"}]}]},
+          {"class_num": "20242", "section_num": "02-LEC", "component": "Lecture", "status": "W", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Mark A Sheldon", "class_loc": "TBA",
+                          "meetings": [{"days": [], "meet_start": "12:00AM", "meet_end": "12:00AM"}]}]}
+        ]}
+      ]
+    },
+    {
+      "course_num": "CS-0040", "course_title": "Machine Structure & Assembly-language Programming", "acad_career": "ASEU",
+      "sections": [
+        {"comp_desc": "Lecture", "components": [
+          {"class_num": "20258", "section_num": "01-LEC", "component": "Lecture", "status": "O", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Megan Monroe", "class_loc": "Robinson Wing TTC, Room 253",
+                          "meetings": [{"days": ["Tu", "Th"], "meet_start": "1:30PM", "meet_end": "2:45PM"}]}]}
+        ]},
+        {"comp_desc": "Laboratory", "components": [
+          {"class_num": "20259", "section_num": "LA-LAB", "component": "Laboratory", "status": "O", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Megan Monroe", "class_loc": "Joyce Cummings Center, 235",
+                          "meetings": [{"days": ["Fr"], "meet_start": "10:30AM", "meet_end": "11:45AM"}]}]},
+          {"class_num": "20261", "section_num": "LC-LAB", "component": "Laboratory", "status": "O", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Megan Monroe", "class_loc": "Joyce Cummings Center, 235",
+                          "meetings": [{"days": ["Fr"], "meet_start": "12:00PM", "meet_end": "1:15PM"}]}]}
+        ]}
+      ]
+    },
+    {
+      "course_num": "CS-0105", "course_title": "Programming Languages", "acad_career": "ASEU",
+      "sections": [
+        {"comp_desc": "Lecture", "components": [
+          {"class_num": "20267", "section_num": "01-LEC", "component": "Lecture", "status": "W", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Milod Kazerounian", "class_loc": "Joyce Cummings Center, 270",
+                          "meetings": [{"days": ["Mo", "We"], "meet_start": "3:00PM", "meet_end": "4:15PM"}]}]}
+        ]},
+        {"comp_desc": "Recitation", "components": [
+          {"class_num": "20268", "section_num": "RA-RCT", "component": "Recitation", "status": "W", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Milod Kazerounian", "class_loc": "Halligan Hall, Room 169",
+                          "meetings": [{"days": ["Th"], "meet_start": "10:30AM", "meet_end": "11:45AM"}]}]},
+          {"class_num": "20269", "section_num": "RB-RCT", "component": "Recitation", "status": "O", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Milod Kazerounian", "class_loc": "Eaton Hall, 112",
+                          "meetings": [{"days": ["Th"], "meet_start": "12:00PM", "meet_end": "1:15PM"}]}]}
+        ]}
+      ]
+    },
+    {
+      "course_num": "CS-0135", "course_title": "Machine Learning", "acad_career": "ASEU",
+      "sections": [
+        {"comp_desc": "Lecture", "components": [
+          {"class_num": "20515", "section_num": "01-LEC", "component": "Lecture", "status": "W", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Harry Bendekgey", "class_loc": "Joyce Cummings Center, 160",
+                          "meetings": [{"days": ["Tu", "Th"], "meet_start": "12:00PM", "meet_end": "1:15PM"}]}]}
+        ]}
+      ]
+    },
+    {
+      "course_num": "CS-0160", "course_title": "Algorithms", "acad_career": "ASEU",
+      "sections": [
+        {"comp_desc": "Lecture", "components": [
+          {"class_num": "20278", "section_num": "01-LEC", "component": "Lecture", "status": "O", "enrl_cart_stat": "N",
+           "locations": [{"instructor": "Hari Sundar", "class_loc": "Barnum Dana Complex, Room LL08",
+                          "meetings": [{"days": ["Mo", "We"], "meet_start": "9:00AM", "meet_end": "10:15AM"}]}]}
+        ]}
+      ]
+    }
+  ],
+  "facets": {"credits": {"cr_inc": 1.0, "cr_max": 9.0, "cr_min": 0.0}}
+}

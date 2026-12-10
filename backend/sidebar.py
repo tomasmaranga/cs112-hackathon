@@ -62,6 +62,22 @@ TEMPLATE = _env.from_string("""
     </div>
     {% endif %}
 
+    {# --- seat pulse --- #}
+    {% if pulse %}
+    <div style="margin-top:10px;padding:10px;border-radius:8px;background:#f5f7fa;border:1px solid #e4e7eb;">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#5f6b7a;margin-bottom:4px;">Seat pulse</div>
+      <div style="font-weight:600;font-size:13px;margin-bottom:6px;">{{ pulse.headline }}</div>
+      {% for s in pulse.sections %}
+      <div style="display:flex;align-items:baseline;gap:6px;font-size:12px;margin-bottom:3px;">
+        <span style="display:inline-block;min-width:58px;padding:0 6px;border-radius:999px;text-align:center;font-weight:600;font-size:11px;{% if s.status == 'O' %}background:#e8f5ec;color:#1d6b38;{% elif s.status == 'W' %}background:#fff8e1;color:#8a6100;{% else %}background:#fdecea;color:#a61b1b;{% endif %}">{{ s.status_label }}</span>
+        <span style="font-weight:500;">{{ s.section }}</span>
+        {% if s.note %}<span style="color:#5f6b7a;">{{ s.note }}</span>{% endif %}
+      </div>
+      {% endfor %}
+      <div style="font-size:11px;color:#7b8794;margin-top:6px;">Source: SIS searches seen by Copilot{% if pulse.mock %} (includes demo history){% endif %}.</div>
+    </div>
+    {% endif %}
+
     {# --- crowd tips (roadmap) --- #}
     <div style="margin-top:10px;">
       <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#5f6b7a;margin-bottom:4px;">Student tips</div>
@@ -261,13 +277,13 @@ def _fit_style(fit):
     return "Doesn't fill a remaining requirement", "#f5f7fa", "#e4e7eb", "#3e4c59"
 
 
-def render_sidebar(course, fit, rating, blurb, tips=(), student_name=None, session_id=None):
+def render_sidebar(course, fit, rating, blurb, tips=(), student_name=None, session_id=None, pulse=None):
     fit = fit or {}
     headline, bg, border, fg = _fit_style(fit)
     return TEMPLATE.render(
         c=course, fit=fit, rating=rating, blurb=blurb, tips=list(tips),
         fit_headline=headline, fit_bg=bg, fit_border=border, fit_fg=fg,
-        student_name=student_name, session_id=session_id,
+        student_name=student_name, session_id=session_id, pulse=pulse,
     ).strip()
 
 

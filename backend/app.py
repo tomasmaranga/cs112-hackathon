@@ -31,6 +31,7 @@ from sessions import (
     save_session,
 )
 from sheet_parser import extract_pdf_text, parse_degree_sheet
+from seats import course_pulse, ingest as ingest_seats
 from sidebar import render_hardcoded, render_setup_sidebar, render_sidebar
 
 # Person C's real implementations replace the stubs as soon as they exist.
@@ -205,6 +206,15 @@ def enrich():
                 delete_session(sid)
             return _fragment(render_setup_sidebar(list_majors(), reset=True))
 
+        if action == "observe":
+            # copilot.js forwards a slim copy of each SIS search result here.
+            body = request.get_json(force=True, silent=True) or {}
+            sections = body.get("sections") if isinstance(body, dict) else None
+            if not isinstance(sections, list):
+                return "need {\"sections\": [...]}", 400
+            n = ingest_seats(request.args.get("term") or body.get("term"), sections[:2000])
+            return Response(f"ok {n}", content_type="text/plain")
+
         if action == "parse":
             body = request.get_json(force=True, silent=True) or {}
             b64 = body.get("pdf_base64") or ""
@@ -264,7 +274,13 @@ def enrich():
         blurb = make_blurb(course, fit)
         tips = TIPS.get(course["code"], [])
         student_name = (sess.get("student") or {}).get("name")
-        return _fragment(render_sidebar(course, fit, rating, blurb, tips, student_name=student_name, session_id=sess.get("session_id")))
+        pulse = None
+        try:
+            pulse = course_pulse(course["code"], term=request.args.get("term") or None)
+        except Exception:
+            traceback.print_exc()
+        return _fragment(render_sidebar(course, fit, rating, blurb, tips, student_name=student_name,
+                                        session_id=sess.get("session_id"), pulse=pulse))
     except Exception:
         traceback.print_exc()
         return "enrich failed", 500
